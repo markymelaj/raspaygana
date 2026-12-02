@@ -7,6 +7,7 @@ const { cleanCheckout } = require('../lib/checkout-input');
 const { createMercadoPago, confirmPayment, signedPaymentId } = require('../lib/mercadopago');
 const { sandboxConfig, checkoutConfig } = require('../lib/checkout-config');
 const { createCheckoutHandler } = require('../api/checkout');
+const { createWebhookHandler } = require('../api/checkout-webhook');
 
 const order = '6ba7b810-9dad-41d1-80b4-00c04fd430c8';
 const key = 'a'.repeat(64);
@@ -105,6 +106,38 @@ test('production returns to the same approved host used to start payment', () =>
     assert.equal(checkoutConfig(env,host),null);
   }
   assert.equal(checkoutConfig({ ...env, RYG_MP_FIRST_PURCHASE:'0' },'raspaygana.cl'),null);
+});
+
+test('a signed notification verifies Chilean seller credentials while sales are closed', async () => {
+  const secret = 'signature-fixture';
+  const now = Date.now();
+  function request(signed) {
+    return { method:'POST', query:{ type:'payment', 'data.id':'4321' }, headers:{ 'x-request-id':'request_1',
+      'x-signature':'ts='+now+',v1='+createHmac('sha256',signed ? secret : 'unrelated')
+        .update('id:4321;request-id:request_1;ts:'+now+';').digest('hex') } };
+  }
+  let checks = 0;
+  let seller = 9876;
+  let site = 'MLC';
+  const mp = createMercadoPago({ token:'test-fixture', origin, collectorId:'9876', live:true, fetchImpl:async url => {
+    checks++;
+    assert.equal(url,'https://api.mercadopago.com/users/me');
+    return { ok:true, json:async()=>({ id:seller, site_id:site }) };
+  } });
+  const handler = createWebhookHandler(() => null, () => ({ webhookSecret:secret, mp }));
+  async function respond(signed) {
+    const res = { status(code){this.code=code; return this;}, setHeader(){}, end(){}, json(body){this.body=body;} };
+    await handler(request(signed),res);
+    return [res.code,res.body?.error];
+  }
+  assert.deepEqual(await respond(false),[401,undefined]);
+  assert.equal(checks,0);
+  assert.deepEqual(await respond(true),[503,'verified_checkout_closed']);
+  seller = 4567;
+  assert.deepEqual(await respond(true),[503,'unavailable']);
+  seller = 9876;
+  site = 'MLA';
+  assert.deepEqual(await respond(true),[503,'unavailable']);
 });
 
 test('checkout API rejects missing contact, foreign origin and a mismatched return payment', async () => {
