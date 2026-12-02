@@ -1,1 +1,42 @@
-'use strict';const products={single:{name:'Tarjeta individual',price:'$990',desc:'Una tarjeta digital y tu raspe personal.',strip:'TU RASPE PERSONAL + TARJETA'},duo:{name:'Pack Dúo',price:'$1.490',desc:'Tu raspe personal y una tarjeta con un segundo raspe.',strip:'TU RASPE + SEGUNDO RASPE EN LA TARJETA'},premium:{name:'Premium',price:'$1.990',desc:'Una tarjeta digital, tu raspe y una colección de personajes.',strip:'TU RASPE + TARJETA PREMIUM'}};const $=id=>document.getElementById(id);function update(){const d=$('design').value;$('cardPreview').dataset.design=d;$('previewTitle').textContent={navidad:'¡Feliz Navidad!',nuevo:'¡Feliz 2027!',secreto:'Alguien pensó en ti'}[d];$('previewTo').textContent=$('recipient').value?'Para '+$('recipient').value:'';$('previewMsg').textContent=$('dedication').value||'Un detalle para alguien especial.';$('previewFrom').textContent=$('sender').value?'De '+$('sender').value:''}document.querySelectorAll('[data-product]').forEach(b=>b.addEventListener('click',()=>{const p=products[b.dataset.product];if(!p)return;$('previewName').textContent=p.name;$('previewPrice').textContent=p.price;$('previewDesc').textContent=p.desc;$('previewPack').textContent=p.strip;update();$('preview').showModal()}));for(const id of ['design','recipient','dedication','sender'])$(id).addEventListener('input',update);
+'use strict';
+
+const products = {
+  single: ['Tarjeta individual', '$990', 'Una tarjeta digital y tu raspe personal.', 'TU RASPE PERSONAL + TARJETA'],
+  duo: ['Pack Dúo', '$1.490', 'Tu raspe personal y una tarjeta con un segundo raspe.', 'UNA TARJETA · TU RASPE Y EL DE QUIEN LA RECIBE'],
+  premium: ['Premium', '$1.990', 'Una tarjeta digital, tu raspe y una colección de personajes.', 'TU RASPE + TARJETA PREMIUM']
+};
+const titles = { navidad: '¡Feliz Navidad!', nuevo: '¡Feliz 2027!', secreto: 'Alguien pensó en ti' };
+const get = id => document.getElementById(id);
+
+function updateCard() {
+  const design = get('design').value;
+  get('cardPreview').dataset.design = design;
+  get('previewTitle').textContent = titles[design];
+  get('previewTo').textContent = get('recipient').value ? 'Para ' + get('recipient').value : '';
+  get('previewMsg').textContent = get('dedication').value || 'Un detalle para alguien especial.';
+  get('previewFrom').textContent = get('sender').value ? 'De ' + get('sender').value : '';
+}
+
+for (const button of document.querySelectorAll('[data-product]')) {
+  button.addEventListener('click', () => {
+    const product = products[button.dataset.product];
+    if (!product) return;
+    for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) {
+      get(id).textContent = product[index];
+    }
+    get('sampleReveal').textContent = 'Abrir raspe de muestra';
+    get('sampleReveal').setAttribute('aria-expanded', 'false');
+    get('sampleMessage').hidden = true;
+    updateCard();
+    get('preview').showModal();
+  });
+}
+
+for (const id of ['design', 'recipient', 'dedication', 'sender']) get(id).addEventListener('input', updateCard);
+
+get('sampleReveal').addEventListener('click', event => {
+  if (!get('sampleMessage').hidden) return;
+  event.currentTarget.setAttribute('aria-expanded', 'true');
+  event.currentTarget.textContent = 'Raspe abierto';
+  get('sampleMessage').hidden = false;
+});
