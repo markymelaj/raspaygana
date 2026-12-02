@@ -1,0 +1,84 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
+const { cleanCheckout } = require('../lib/checkout-input');
+const { createMercadoPago, confirmPayment, signedPaymentId } = require('../lib/mercadopago');
+const { sandboxConfig } = require('../lib/checkout-config');
+const { createCheckoutHandler } = require('../api/checkout');
+
+const order = '6ba7b810-9dad-41d1-80b4-00c04fd430c8';
+const key = 'a'.repeat(64);
+const access = 'c'.repeat(64);
+const origin = 'https://raspaygana-demo-test-sistemas-1879s-projects.vercel.app';
+const expiry = '2099-12-02T12:00:00.000Z';
+const input = { product:'duo', key, email:'', phone:'', design:'navidad', recipient:'Alex', sender:'', message:'' };
+const approved = { id: 4321, external_reference: `ryg-test-${order}`, status:'approved', collector_id:9876,
+  live_mode:false, currency_id:'CLP', transaction_amount:1490, date_last_updated:'2026-12-02T12:00:00.000Z' };
+const sandboxUrl = 'https://sandbox.mercadopago.com/mlc/checkout/pay?pref_id=123456-test';
+
+test('order requires one valid contact and ignores buyer supplied prices', () => {
+  assert.equal(cleanCheckout(input), null);
+  assert.equal(cleanCheckout({ ...input, email:'x@localhost' }), null);
+  assert.equal(cleanCheckout({ ...input, phone:'+57 9 1234 5678' }), null);
+  const phone = cleanCheckout({ ...input, phone:'9 1234 5678', amount:1 });
+  assert.equal(phone.phone,'+56912345678');
+  assert.equal(phone.amount,undefined);
+  assert.equal(cleanCheckout({ ...input, email:' CLIENTE@EXAMPLE.INVALID ' }).email,'cliente@example.invalid');
+});
+
+test('Checkout Pro uses the stored CLP amount, an opaque reference and a sandbox link', async () => {
+  let data;
+  const client = createMercadoPago({ token:'placeholder-for-test', origin, collectorId:'9876', fetchImpl:async (url, req) => {
+    assert.equal(url,'https://api.mercadopago.com/checkout/preferences');
+    data = JSON.parse(req.body);
+    return { ok:true, json:async()=>({ id:'123456-test', collector_id:9876, sandbox_init_point:sandboxUrl, init_point:'https://mercadopago.cl/checkout/v1/redirect' }) };
+  } });
+  assert.equal((await client.createPreference({ id:order, product_code:'duo', total_clp:1490,
+    expires_at:expiry, title:'Pack Dúo', phone:'+56912345678' })).url,sandboxUrl);
+  assert.deepEqual(data.items.map(x=>[x.currency_id,x.unit_price,x.quantity]),[['CLP',1490,1]]);
+  assert.equal(data.external_reference,`ryg-test-${order}`);
+  assert.equal(data.back_urls.success,origin+'/confirmacion.html');
+  assert(!JSON.stringify(data).includes('56912345678'));
+  const missing = createMercadoPago({ token:'placeholder-for-test', origin,
+    fetchImpl:async()=>({ ok:true,json:async()=>({ id:'123456-test', init_point:'https://www.mercadopago.cl/checkout/pagar' }) }) });
+  await assert.rejects(missing.createPreference({ expires_at:expiry }), /sandbox preference/);
+});
+
+test('signature binds request and payment ID and rejects altered or stale notifications', () => {
+  const now = Date.parse('2026-12-02T12:00:00Z');
+  const secret = 'signature-fixture';
+  const signed = (timestamp) => ({ query:{ type:'payment','data.id':'4321' }, headers:{
+    'x-request-id':'request_1', 'x-signature':'ts='+timestamp+',v1='+createHmac('sha256',secret)
+      .update('id:4321;request-id:request_1;ts:'+timestamp+';').digest('hex') } });
+  assert.equal(signedPaymentId(signed(now),secret,now),'4321');
+  assert.equal(signedPaymentId(signed(now), 'different-secret', now),null);
+  assert.equal(signedPaymentId(signed(now-25*3600000),secret,now),null);
+  const tampered = signed(now);tampered.query['data.id']='7654';
+  assert.equal(signedPaymentId(tampered,secret,now),null);
+});
+
+test('provider reconciliation rejects a live payment, another collector, currency or reference', () => {
+  assert.equal(confirmPayment(approved,'4321','9876').orderId,order);
+  for (const change of [{ live_mode:true }, { collector_id:42 }, { currency_id:'USD' }, { external_reference:'unrelated' }]) {
+    assert.equal(confirmPayment({ ...approved,...change },'4321','9876'),null);
+  }
+  assert.equal(sandboxConfig({ VERCEL_ENV:'production', RYG_MP_SANDBOX:'1' }), null);
+});
+
+test('checkout API rejects missing contact, foreign origin and a mismatched return payment', async () => {
+  let settled = false;
+  const store = { gate:async()=>true, get:async()=>({ id:order, total_clp:1490 }), settle:async()=>{settled=true;} };
+  const mp = { getPayment:async()=>({ ...approved,transaction_amount:990 }) };
+  const handler = createCheckoutHandler(() => ({ store, mp, origin, collector:'9876', access }));
+  async function request(action,body,from=origin) {
+    const res = { status(code){this.code=code;return this;}, setHeader(){}, json(){return this;} };
+    await handler({ method:'POST', query:{action}, headers:{origin:from,'content-type':'application/json','x-ryg-sandbox-key':access},body },res);
+    return res.code;
+  }
+  assert.equal(await request('create',input),400);
+  assert.equal(await request('create',{...input,email:'valid@example.invalid'},'https://wrong.example'),404);
+  assert.equal(await request('status',{ order,key,payment:'4321' }),400);
+  assert.equal(settled,false);
+});

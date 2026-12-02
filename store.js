@@ -7,6 +7,29 @@ const products = {
 };
 const titles = { navidad: '¡Feliz Navidad!', nuevo: '¡Feliz 2027!', secreto: 'Alguien pensó en ti' };
 const get = id => document.getElementById(id);
+const checkoutButton = get('checkoutButton');
+const checkoutMessage = get('checkoutMessage');
+let selectedProduct;
+let access;
+let attempt;
+
+function randomKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function enableCheckout() {
+  try {
+    const fragment = location.hash.match(/^#acceso=([a-f0-9]{64})$/);
+    if (fragment) {
+      access = fragment[1];
+      history.replaceState(history.state, '', location.pathname + location.search);
+      sessionStorage.setItem('ryg-sandbox-access', access);
+    } else access = sessionStorage.getItem('ryg-sandbox-access');
+    if (!access) return;
+    const response = await fetch('/api/checkout?action=config', { headers: { 'X-RYG-Sandbox-Key': access }, cache: 'no-store' });
+    checkoutButton.hidden = !(response.ok && (await response.json()).available);
+  } catch { checkoutButton.hidden = true; }
+}
 
 function updateCard() {
   const design = get('design').value;
@@ -21,6 +44,8 @@ for (const button of document.querySelectorAll('[data-product]')) {
   button.addEventListener('click', () => {
     const product = products[button.dataset.product];
     if (!product) return;
+    selectedProduct = button.dataset.product;
+    checkoutMessage.textContent = '';
     for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) {
       get(id).textContent = product[index];
     }
@@ -30,3 +55,50 @@ for (const button of document.querySelectorAll('[data-product]')) {
 }
 
 for (const id of ['design', 'recipient', 'dedication', 'sender']) get(id).addEventListener('input', updateCard);
+
+get('checkoutBack').addEventListener('click', () => get('preview').close());
+get('checkoutEmail').addEventListener('input', () => get('checkoutEmail').setCustomValidity(''));
+get('checkoutPhone').addEventListener('input', () => {
+  get('checkoutPhone').setCustomValidity('');
+  get('checkoutEmail').setCustomValidity('');
+});
+
+get('checkoutForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (checkoutButton.hidden || checkoutButton.disabled || !selectedProduct) return;
+  const emailInput = get('checkoutEmail');
+  const phoneInput = get('checkoutPhone');
+  const email = emailInput.value.trim();
+  const phone = phoneInput.value.trim().replace(/[ ()-]/g, '');
+  if (!email && !phone) {
+    emailInput.setCustomValidity('Ingresa tu correo o teléfono.');
+    emailInput.reportValidity();
+    return;
+  }
+  if (phone && !/^(?:\+56)?[2-9]\d{8}$/.test(phone)) {
+    phoneInput.setCustomValidity('Ingresa un teléfono chileno de nueve dígitos, con o sin +56.');
+    phoneInput.reportValidity();
+    return;
+  }
+  const order = { product: selectedProduct, email, phone, design: get('design').value,
+    recipient: get('recipient').value, sender: get('sender').value, message: get('dedication').value };
+  const intent = JSON.stringify(order);
+  if (attempt?.intent !== intent) attempt = { intent, key: randomKey() };
+  checkoutButton.disabled = true;
+  checkoutMessage.textContent = 'Estamos preparando tu pago.';
+  try {
+    const response = await fetch('/api/checkout?action=create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RYG-Sandbox-Key': access },
+      body: JSON.stringify({ ...order, key: attempt.key }), cache: 'no-store'
+    });
+    if (!response.ok) throw Error(response.status === 409 ? 'No se pudo reabrir este pedido. Revisa si hay un pago pendiente.' : 'No pudimos iniciar el pago. Intenta nuevamente.');
+    const result = await response.json();
+    sessionStorage.setItem('ryg-receipt', JSON.stringify({ order: result.order, key: attempt.key }));
+    location.assign(result.url);
+  } catch (error) {
+    checkoutMessage.textContent = error.message || 'No pudimos iniciar el pago.';
+    checkoutButton.disabled = false;
+  }
+});
+
+enableCheckout();
