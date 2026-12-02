@@ -190,6 +190,14 @@ img { max-width: 100%; display: block; }
 #premiumCharacters span { font-size: 1.8rem; }
 .gift-contact { text-align: start; margin: 1rem auto; max-width: 30rem; }
 .gift-contact p { margin-bottom: .5rem; }
+.campaign-page { max-width: 52rem; }
+.campaign-page h1, .campaign-page h2 { margin-block: 1rem .5rem; }
+.campaign-page p, .campaign-page ul { margin-bottom: 1rem; }
+.campaign-page a { text-decoration: underline; }
+.campaign-page .campaign-table { overflow: auto; margin-block: 1rem; }
+.campaign-page table { border-collapse: collapse; width: 100%; text-align: start; }
+.campaign-page caption { text-align: start; font-weight: 750; padding-bottom: .4rem; }
+.campaign-page th, .campaign-page td { padding: .4rem .65rem; border-bottom: 1px solid var(--line); }
 
 .invitation { padding-block: clamp(3rem, 9vw, 8rem); }
 .invite-box { width: min(100%,720px); margin-inline: auto; text-align: center; }

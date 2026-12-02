@@ -5,7 +5,7 @@ const { join } = require('node:path');
 
 const root = join(__dirname, '..');
 const output = join(root, 'public-build');
-const files = ['index.html', 'invitacion.html', 'invitacion.jpg', 'marca.svg', 'styles.css', 'coleccion.css', 'hero-diciembre.jpg', 'store.js', 'confirmacion.html', 'confirmacion.js', 'regalo.html', 'regalo.js', 'admin-client.js'];
+const files = ['index.html', 'invitacion.html', 'invitacion.jpg', 'marca.svg', 'styles.css', 'coleccion.css', 'hero-diciembre.jpg', 'store.js', 'confirmacion.html', 'confirmacion.js', 'regalo.html', 'regalo.js', 'admin-client.js', 'resultados.html', 'resultados.js'];
 const termsDir = join(root, 'bases');
 const terms = existsSync(termsDir)
   ? readdirSync(termsDir, { withFileTypes: true }).filter(file => file.isFile() && /^[a-z0-9-]+\.html$/.test(file.name))

@@ -1,6 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "public-build",
+  "crons": [{ "path": "/api/draw-results", "schedule": "0 2 1 1 *" }],
   "headers": [
     {
       "source": "/(.*)",
