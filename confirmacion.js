@@ -1,134 +1,156 @@
-'use strict';
+import { checkout, clp, compactGiftLink, connectScratch, paintCard } from './entrega.js?v=901';
 
-const statusLine = document.getElementById('paymentStatus');
-const details = document.getElementById('paymentDetails');
-const retry = document.getElementById('paymentRetry');
-const card = document.getElementById('purchasedCard');
-const entry = document.getElementById('drawEntry');
-const actions = document.getElementById('receiptActions');
-const feedback = document.getElementById('receiptFeedback');
-const scratchButton = document.getElementById('scratchButton');
-const shareButton = document.getElementById('shareButton');
-const giftLink = document.getElementById('giftLink');
+const get = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
-const payment = query.get('payment_id');
 const order = query.get('pedido');
-const validOrder = value => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value || '');
+let payment = query.get('payment_id');
+const validId = value => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value || '');
 let receipt;
-history.replaceState(history.state,'',validOrder(order) ? `${location.pathname}?pedido=${order}` : location.pathname);
+let retries = 0;
+let timer;
 
-const labels = {
-  created: 'Todavía no tenemos confirmación del pago.', pending: 'Mercado Pago está procesando tu pago.',
-  paid: 'Pago confirmado por Mercado Pago.', rejected: 'Mercado Pago no aprobó el pago.',
-  refunded: 'El pago fue reembolsado.', review: 'El pago requiere una revisión.'
-};
+const savedKey = /^#acceso=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+history.replaceState(history.state,'',validId(order) ? location.pathname + '?pedido=' + order : location.pathname);
 
 function recoverReceipt() {
-  let saved = null;
-  if (validOrder(order)) {
-    try { saved = JSON.parse(localStorage.getItem(`ryg-receipt:${order}`)); } catch { /* Use this tab's receipt. */ }
+  if (savedKey && validId(order)) {
+    const value = { order,key:savedKey };
+    try { localStorage.setItem('ryg-receipt:' + order,JSON.stringify(value)); } catch { /* The current page can still show the receipt. */ }
+    return value;
   }
-  if (!saved) saved = JSON.parse(sessionStorage.getItem('ryg-receipt') || 'null');
-  return saved?.order && saved?.key && (!validOrder(order) || saved.order === order) ? saved : null;
+  let stored;
+  try {
+    stored = (validId(order) && localStorage.getItem('ryg-receipt:' + order)) || sessionStorage.getItem('ryg-receipt');
+    const value = JSON.parse(stored || 'null');
+    if (validId(value?.order) && /^[a-f0-9]{64}$/.test(value.key) && (!validId(order) || value.order === order)) return value;
+  } catch { /* No receipt is available in this browser. */ }
+  return null;
 }
 
-async function checkoutRequest(action,body) {
-  const response = await fetch(`/api/checkout?action=${action}`, {
-    method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body), cache:'no-store'
-  });
-  if (!response.ok) throw Error('No se pudo completar esta acción.');
-  return response.json();
+async function prepareShare(item, body, product) {
+  const retry = item.querySelector('[data-prepare]');
+  const whatsapp = item.querySelector('[data-whatsapp]');
+  const copy = item.querySelector('[data-copy]');
+  const feedback = item.querySelector('[data-share-status]');
+  async function setup() {
+    retry.disabled = true;
+    retry.textContent = 'Preparando tu tarjeta…';
+    try {
+      const result = await checkout('share',body);
+      const link = compactGiftLink(result.token);
+      const message = product === 'duo'
+        ? '¡Te envié una tarjeta! Ábrela para leer tu dedicatoria y descubrir tu raspe. '
+        : '¡Te envié una tarjeta! Ábrela para leer tu dedicatoria. ';
+      whatsapp.href = 'https://wa.me/?text=' + encodeURIComponent(message + link);
+      whatsapp.hidden = false;
+      copy.hidden = !navigator.clipboard;
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          feedback.textContent = 'Enlace de tu tarjeta copiado.';
+        } catch {
+          feedback.textContent = 'Prueba compartir directamente por WhatsApp.';
+        }
+      };
+      retry.hidden = true;
+      feedback.textContent = '';
+    } catch {
+      retry.textContent = 'Reintentar el envío';
+      feedback.textContent = 'Todavía no pudimos preparar el enlace de tu tarjeta.';
+      retry.disabled = false;
+    }
+  }
+  retry.addEventListener('click',setup);
+  await setup();
 }
 
-function showPremium(characters) {
-  const container = document.getElementById('premiumCharacters');
-  container.replaceChildren();
-  for (const character of characters || []) {
-    const item = document.createElement('article');
-    const portrait = document.createElement('span');
-    const name = document.createElement('h3');
-    const text = document.createElement('p');
-    portrait.textContent = character.symbol;
-    portrait.setAttribute('aria-hidden','true');
-    name.textContent = character.name;
-    text.textContent = character.message;
-    item.append(portrait,name,text);
-    container.append(item);
+function showPaid(result) {
+  get('orderLabel').textContent = 'Pago confirmado · ' + clp(result.total);
+  get('paymentTitle').textContent = result.product === 'triple' ? 'Tus tres tarjetas están listas.' : 'Tu tarjeta está lista.';
+  get('paymentStatus').textContent = result.product === 'duo'
+    ? 'Raspa tu sorpresa y envía la tarjeta. Quien la recibe tiene su propio raspe.'
+    : 'Tu regalo está listo para compartir.';
+  const cards = get('receiptCards');
+  const template = get('receiptCardTemplate');
+  const purchaseCards = result.cards?.length ? result.cards : result.card ? [{ ...result.card,slot:1,entry:result.entry }] : [];
+  for (const card of purchaseCards) {
+    const item = template.content.firstElementChild.cloneNode(true);
+    paintCard(item.querySelector('.custom-card'),card);
+    cards.append(item);
+    if (!result.public) continue;
+    const body = { ...receipt,slot:card.slot };
+    if (card.entry) {
+      item.querySelector('[data-entry]').hidden = false;
+      item.querySelector('[data-entry-code]').textContent = 'Código para resultados: ' + card.entry.slice(0,8) + '-' + card.entry.slice(-4);
+      const panel = item.querySelector('[data-scratch]');
+      panel.hidden = false;
+      connectScratch(panel,() => checkout('scratch',body),card);
+    }
+    void prepareShare(item,body,result.product);
   }
-  document.getElementById('premiumCollection').hidden = !container.children.length;
+  get('premiumCollection').hidden = result.product !== 'premium';
+  if (result.public && result.product !== 'triple') void offerBundle();
+  const copyReceipt = get('copyReceipt');
+  copyReceipt.hidden = !navigator.clipboard;
+  copyReceipt.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(location.origin + '/confirmacion.html?pedido=' + receipt.order + '#acceso=' + receipt.key);
+      get('receiptFeedback').textContent = 'Acceso copiado. Guárdalo para volver a tu compra y compartir tu tarjeta.';
+    } catch { get('receiptFeedback').textContent = 'El navegador no permitió copiar el acceso.'; }
+  };
+}
+
+async function offerBundle() {
+  try {
+    const response = await fetch('/api/checkout?action=config',{ cache:'no-store' });
+    const offer = await response.json();
+    if (offer.products?.triple !== 1980) return;
+    sessionStorage.setItem('ryg-triple-source',JSON.stringify(receipt));
+    get('bundleLink').addEventListener('click',() => sessionStorage.setItem('ryg-triple-source',JSON.stringify(receipt)));
+    get('bundleOffer').hidden = false;
+  } catch { /* The original purchase stays available. */ }
 }
 
 async function refresh() {
+  clearTimeout(timer);
+  const retry = get('paymentRetry');
+  const status = get('paymentStatus');
   retry.disabled = true;
-  details.textContent = '';
-  card.hidden = true;
-  entry.hidden = true;
-  actions.hidden = true;
-  showPremium();
+  receipt = recoverReceipt();
+  if (!receipt) {
+    get('paymentTitle').textContent = 'Encuentra tu compra';
+    status.textContent = 'Abre esta página en el mismo navegador donde empezaste el pago.';
+    return;
+  }
   try {
-    receipt = recoverReceipt();
-    if (!receipt) {
-      statusLine.textContent = 'Abre esta página en el mismo navegador en que comenzaste el pago.';
-      retry.hidden = true;
-      return;
-    }
-    const body = { ...receipt, ...(payment && /^[1-9]\d{0,18}$/.test(payment) ? { payment } : {}) };
-    const result = await checkoutRequest('status',body);
-    statusLine.textContent = labels[result.state] || 'No pudimos comprobar el pago.';
-    if (result.state === 'paid') details.textContent = 'Total confirmado: ' + Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(result.total);
-    if (result.state === 'paid' && result.card) {
-      const titles = { navidad:'¡Feliz Navidad!', nuevo:'¡Feliz 2027!', secreto:'Alguien pensó en ti' };
-      card.dataset.design = result.card.design;
-      document.getElementById('purchasedTitle').textContent = titles[result.card.design] || 'Tu tarjeta';
-      document.getElementById('purchasedRecipient').textContent = result.card.recipient ? `Para ${result.card.recipient}` : '';
-      document.getElementById('purchasedMessage').textContent = result.card.message || '';
-      document.getElementById('purchasedSender').textContent = result.card.sender ? `De ${result.card.sender}` : '';
-      card.hidden = false;
-    }
-    if (result.state === 'paid' && result.entry) {
-      entry.textContent = `Participación inscrita para el sorteo de $500.000. Código ${result.entry}.`;
-      entry.hidden = false;
-    }
-    if (result.state === 'paid' && result.public) {
-      actions.hidden = false;
-      scratchButton.hidden = !result.entry;
-      showPremium(result.characters);
+    let result = await checkout('status',receipt);
+    if (result.state !== 'paid' && /^[1-9]\d{0,18}$/.test(payment || '')) {
+      try {
+        result = await checkout('status',{ ...receipt,payment });
+        payment = null;
+      } catch (error) {
+        if ([400,404].includes(error.status)) payment = null;
+      }
     }
     retry.hidden = !['created','pending'].includes(result.state);
-  } catch {
-    statusLine.textContent = 'No pudimos comprobar el pago. Puedes volver a intentarlo.';
+    if (result.state === 'paid') {
+      showPaid(result);
+      return;
+    }
+    get('paymentTitle').textContent = {
+      created:'Esperando el pago', pending:'Confirmando tu pago', rejected:'El pago fue rechazado',
+      refunded:'El pago fue reembolsado', review:'Estamos revisando tu pago'
+    }[result.state] || 'Estado de tu pago';
+    status.textContent = retry.hidden ? 'Consulta el detalle de la operación en Mercado Pago.' : 'Esta página se actualizará cuando Mercado Pago confirme la operación.';
+    if (!retry.hidden && retries < 8) {
+      retries++;
+      timer = setTimeout(refresh,4500);
+    } else if (!retry.hidden) status.textContent = 'Mercado Pago todavía no confirma la operación. Puedes volver a comprobar.';
+  } catch (error) {
+    status.textContent = error.message;
     retry.hidden = false;
   } finally { retry.disabled = false; }
 }
 
-scratchButton.addEventListener('click',async () => {
-  scratchButton.disabled = true;
-  try {
-    const result = await checkoutRequest('scratch',receipt);
-    const amount = Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(result.amount || 0);
-    feedback.textContent = result.state === 'revealed' ? (result.amount ? `¡Ganaste una gift card de ${amount}! Te contactaremos para entregarla.` :
-      'Este raspe quedó registrado para el sorteo de fin de año.') :
-      result.state === 'waiting' ? 'Tu participación ya está registrada. Puedes volver cuando se habilite un premio instantáneo.' :
-      result.state === 'registered' ? 'Tu participación está registrada para el sorteo.' : 'El período para raspar terminó.';
-  } catch (error) { feedback.textContent = error.message; }
-  finally { scratchButton.disabled = false; }
-});
-
-shareButton.addEventListener('click',async () => {
-  shareButton.disabled = true;
-  try {
-    const result = await checkoutRequest('share',receipt);
-    if (!/^[a-f0-9]{64}$/.test(result.token || '')) throw Error('El enlace de regalo no está disponible.');
-    giftLink.value = `${location.origin}/regalo.html#regalo=${result.token}`;
-    giftLink.hidden = false;
-    document.getElementById('giftLinkLabel').hidden = false;
-    const whatsapp = document.getElementById('shareWhatsApp');
-    whatsapp.href = `https://wa.me/?text=${encodeURIComponent(`Te envié una tarjeta de Raspa y Gana. Ábrela aquí: ${giftLink.value}`)}`;
-    whatsapp.hidden = false;
-    feedback.textContent = 'Enlace de regalo listo.';
-  } catch (error) { feedback.textContent = error.message; }
-  finally { shareButton.disabled = false; }
-});
-
-retry.addEventListener('click', refresh);
-refresh();
+get('paymentRetry').addEventListener('click', () => { retries = 0; void refresh(); });
+void refresh();

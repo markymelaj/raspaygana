@@ -3,9 +3,10 @@
 const products = {
   single: ['Tarjeta individual', '$990', 'Una tarjeta digital y tu raspe personal.', 'TU RASPE PERSONAL + TARJETA'],
   duo: ['Pack Dúo', '$1.490', 'Tu raspe personal y una tarjeta con un segundo raspe.', 'UNA TARJETA · TU RASPE Y EL DE QUIEN LA RECIBE'],
-  premium: ['Premium', '$1.990', 'Una tarjeta digital, tu raspe y una colección de personajes.', 'TU RASPE + TARJETA PREMIUM']
+  premium: ['Premium', '$1.990', 'Una tarjeta digital, tu raspe y los cuatro personajes de la colección.', 'TARJETA + RASPE + COLECCIÓN'],
+  triple: ['Tres tarjetas · 3×2', '$1.980', 'Tres tarjetas independientes y tres raspes personales para ti.', 'DISEÑO DE TU PRIMERA TARJETA']
 };
-const titles = { navidad: '¡Feliz Navidad!', nuevo: '¡Feliz 2027!', secreto: 'Alguien pensó en ti' };
+const titles = { navidad: '¡Feliz Navidad!', nuevo: '¡Feliz 2027!', secreto: 'Alguien pensó en ti', duende: 'Un detalle para ti' };
 const get = id => document.getElementById(id);
 const checkoutButton = get('checkoutButton');
 const checkoutMessage = get('checkoutMessage');
@@ -13,6 +14,8 @@ let selectedProduct;
 let access;
 let attempt;
 let checkoutOffer;
+let promoSource;
+const currency = new Intl.NumberFormat('es-CL', { style:'currency', currency:'CLP' });
 
 function randomKey() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -30,8 +33,23 @@ async function enableCheckout() {
       headers:access ? { 'X-RYG-Sandbox-Key':access } : {}, cache:'no-store'
     });
     checkoutOffer = response.ok ? await response.json() : null;
+    showPrizeStatus(checkoutOffer?.instant);
+    const query = new URLSearchParams(location.search);
+    if (query.get('oferta') === '3x2' && checkoutOffer?.products?.triple === 1980) {
+      try { promoSource = JSON.parse(sessionStorage.getItem('ryg-triple-source') || 'null'); } catch { /* Normal catalogue. */ }
+      if (promoSource?.order && /^[a-f0-9]{64}$/.test(promoSource.key || '')) openProduct('triple');
+    } else if (query.get('regalar') === 'duo') openProduct('duo');
     updateCheckout();
   } catch { checkoutButton.hidden = true; }
+}
+
+function showPrizeStatus(instant) {
+  if (!Number.isSafeInteger(instant?.amount) || !Number.isSafeInteger(instant.remaining)) return;
+  const status = get('instantStatus');
+  status.textContent = instant.remaining > 0
+    ? `Próximo premio: ${currency.format(instant.amount)}. Faltan ${currency.format(instant.remaining)} para activarlo.`
+    : `En juego: gift card de ${currency.format(instant.amount)}.`;
+  status.hidden = false;
 }
 
 function updateCheckout() {
@@ -46,7 +64,7 @@ function updateCheckout() {
   get('contactHelp').textContent = get('checkoutEmail').required ? 'Usa tu correo verificado para registrar la compra y la participación.' :
     'Ingresa al menos un correo o teléfono para recibir avisos sobre tu compra y premios.';
   if (hasTerms) get('checkoutTermsLink').href = checkoutOffer.terms;
-  if (Number.isSafeInteger(price)) get('previewPrice').textContent = Intl.NumberFormat('es-CL', { style:'currency', currency:'CLP' }).format(price);
+  if (Number.isSafeInteger(price)) get('previewPrice').textContent = currency.format(price);
 }
 
 function updateCard() {
@@ -58,19 +76,37 @@ function updateCard() {
   get('previewFrom').textContent = get('sender').value ? 'De ' + get('sender').value : '';
 }
 
-for (const button of document.querySelectorAll('[data-product]')) {
-  button.addEventListener('click', () => {
-    const product = products[button.dataset.product];
-    if (!product) return;
-    selectedProduct = button.dataset.product;
-    checkoutMessage.textContent = '';
-    for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) {
-      get(id).textContent = product[index];
+function openProduct(code) {
+  const product = products[code];
+  if (!product) return;
+  selectedProduct = code;
+  checkoutMessage.textContent = '';
+  for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) get(id).textContent = product[index];
+  const extras = get('extraCards');
+  extras.hidden = code !== 'triple';
+  get('dedicationSummary').textContent = code === 'triple' ? 'Personalizar tarjeta 1' : 'Agregar una dedicatoria';
+  if (code === 'triple' && !extras.children.length) {
+    for (const [index, design] of ['nuevo','secreto'].entries()) {
+      const section = get('extraCardTemplate').content.cloneNode(true);
+      section.querySelector('summary').textContent = `Personalizar tarjeta ${index + 2}`;
+      section.querySelector('select').value = design;
+      extras.append(section);
     }
-    updateCheckout();
-    updateCard();
-    get('preview').showModal();
-  });
+  }
+  updateCheckout();
+  updateCard();
+  const preview = get('preview');
+  if (!preview.open) preview.showModal();
+  preview.scrollTop = 0;
+}
+
+for (const button of document.querySelectorAll('[data-product]')) button.addEventListener('click', () => openProduct(button.dataset.product));
+
+async function promoCheckoutKey(key) {
+  const bytes = Uint8Array.from(key.match(/../g), value => Number.parseInt(value,16));
+  const secret = await crypto.subtle.importKey('raw',bytes,{ name:'HMAC',hash:'SHA-256' },false,['sign']);
+  const signature = await crypto.subtle.sign('HMAC',secret,new TextEncoder().encode('raspaygana:triple:checkout'));
+  return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2,'0')).join('');
 }
 
 for (const id of ['design', 'recipient', 'dedication', 'sender']) get(id).addEventListener('input', updateCard);
@@ -102,11 +138,18 @@ get('checkoutForm').addEventListener('submit', async event => {
   const order = { product: selectedProduct, email, phone, design: get('design').value,
     recipient: get('recipient').value, sender: get('sender').value, message: get('dedication').value,
     ...(checkoutOffer?.version ? { termsVersion:checkoutOffer.version, accepted:get('checkoutAccept').checked } : {}) };
-  const intent = JSON.stringify(order);
-  if (attempt?.intent !== intent) attempt = { intent, key: randomKey() };
+  if (selectedProduct === 'triple') {
+    order.source = promoSource;
+    order.extras = [...get('extraCards').children].map(section =>
+      Object.fromEntries([...section.querySelectorAll('[name]')].map(field => [field.name,field.value])));
+  }
   checkoutButton.disabled = true;
   checkoutMessage.textContent = 'Estamos preparando tu pago.';
   try {
+    const intent = JSON.stringify(order);
+    if (attempt?.intent !== intent) {
+      attempt = { intent, key:order.source ? await promoCheckoutKey(order.source.key) : randomKey() };
+    }
     const response = await fetch('/api/checkout?action=create', {
       method:'POST', headers:{ 'Content-Type':'application/json', ...(access ? { 'X-RYG-Sandbox-Key':access } : {}) },
       body: JSON.stringify({ ...order, key: attempt.key }), cache: 'no-store'

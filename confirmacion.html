@@ -4,38 +4,68 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Estado de tu pago · Raspa y Gana</title>
-  <link rel="stylesheet" href="/coleccion.css?v=827">
-  <script src="/confirmacion.js?v=827" defer></script>
+  <title>Tu compra · Raspa y Gana</title>
+  <link rel="icon" href="/marca.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;650;750&family=Instrument+Serif:ital@1&display=swap">
+  <link rel="stylesheet" href="/coleccion.css?v=828">
+  <link rel="stylesheet" href="/regalos.css?v=1">
+  <script type="module" src="/confirmacion.js?v=901"></script>
 </head>
-<body>
-  <main class="shell invitation">
-    <section class="invite-box" aria-labelledby="paymentTitle">
-      <h1 id="paymentTitle">Estado de tu pago</h1>
-      <p id="paymentStatus" class="intro" role="status">Estamos comprobando tu pago.</p>
-      <p id="paymentDetails" class="confirm-details"></p>
-      <div id="purchasedCard" class="custom-card" hidden>
-        <h2 id="purchasedTitle"></h2>
-        <p id="purchasedRecipient"></p>
-        <p id="purchasedMessage"></p>
-        <small id="purchasedSender"></small>
+<body class="delivery">
+  <header class="site-head"><nav class="shell head-inner" aria-label="Principal">
+    <a class="logo" href="/" aria-label="Raspa y Gana, inicio"><span class="logo-mark" aria-hidden="true">✳</span><span>raspa<br>y gana<span class="logo-dot">.</span></span></a>
+    <a class="button button-small" href="/#coleccion">Ver tarjetas</a>
+  </nav></header>
+  <main class="delivery-wrap">
+    <header class="delivery-heading">
+      <p class="eyebrow" id="orderLabel">Tu compra</p>
+      <h1 id="paymentTitle">Estamos comprobando tu pago</h1>
+      <p id="paymentStatus" class="intro" role="status">Esto puede tardar unos segundos.</p>
+      <div class="pending-actions"><button id="paymentRetry" class="button button-dark" type="button" hidden>Volver a comprobar</button></div>
+    </header>
+    <div id="receiptCards" class="delivery-grid"></div>
+    <section id="premiumCollection" class="character-section" hidden aria-labelledby="premiumTitle">
+      <div class="section-head"><h2 id="premiumTitle">Tu colección Premium.</h2></div>
+      <div class="character-row">
+        <article><div class="character-art rudi" aria-hidden="true"></div><h3>Rudi</h3><p>El reno aventurero</p></article>
+        <article><div class="character-art pipo" aria-hidden="true"></div><h3>Pipo</h3><p>El pingüino divertido</p></article>
+        <article><div class="character-art niko" aria-hidden="true"></div><h3>Niko</h3><p>El duende creativo</p></article>
+        <article><div class="character-art copito" aria-hidden="true"></div><h3>Copito</h3><p>El oso cariñoso</p></article>
       </div>
-      <p id="drawEntry" hidden></p>
-      <div class="receipt-actions" id="receiptActions" hidden>
-        <button id="scratchButton" class="button button-dark" type="button">Abrir mi raspe</button>
-        <button id="shareButton" class="button button-outline" type="button">Preparar enlace de regalo</button>
-        <a id="shareWhatsApp" class="button button-outline" target="_blank" rel="noopener noreferrer" hidden>Enviar por WhatsApp</a>
-        <label for="giftLink" id="giftLinkLabel" hidden>Enlace de la tarjeta</label>
-        <input id="giftLink" readonly hidden>
-        <p id="receiptFeedback" role="status"></p>
-      </div>
-      <section id="premiumCollection" class="premium-collection" hidden aria-labelledby="premiumTitle">
-        <h2 id="premiumTitle">Tu colección Premium</h2>
-        <div id="premiumCharacters"></div>
-      </section>
-      <button id="paymentRetry" class="button button-dark" type="button" hidden>Volver a comprobar</button>
-      <a class="button button-outline" href="/">Volver a la tienda</a>
     </section>
+    <section class="bundle-offer" id="bundleOffer" hidden>
+      <h2>Tres personas, tres detalles.</h2>
+      <p>Lleva tres tarjetas individuales por $1.980. Cada una tiene su propia dedicatoria y un raspe para ti.</p>
+      <a class="button" href="/?oferta=3x2" id="bundleLink">Elegir mis tres tarjetas <span aria-hidden="true">↗</span></a>
+    </section>
+    <div class="delivery-footer">
+      <button class="button button-outline" id="copyReceipt" type="button" hidden>Copiar acceso privado a mi compra</button>
+      <a class="button button-outline" href="/#coleccion">Volver a la colección</a>
+    </div>
+    <p id="receiptFeedback" class="share-feedback" role="status"></p>
   </main>
+  <template id="receiptCardTemplate">
+    <article class="delivery-item">
+      <div class="custom-card"><div class="card-portrait" aria-hidden="true"></div><h2 data-card-title></h2><p data-card-recipient></p><p data-card-message></p><small data-card-sender></small></div>
+      <div class="delivery-pane">
+        <div class="share-actions">
+          <a data-whatsapp class="button button-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Enviar por WhatsApp <span aria-hidden="true">↗</span></a>
+          <button data-prepare class="button button-outline" type="button" disabled>Preparando tu tarjeta…</button>
+          <button data-copy class="button button-outline" type="button" hidden>Copiar enlace</button>
+        </div>
+        <p class="share-feedback" data-share-status role="status"></p>
+        <div class="draw-confirmed" data-entry hidden>
+          <p>Ya participas por $500.000 en el sorteo del 31 de diciembre.</p>
+          <small data-entry-code></small>
+        </div>
+        <section class="scratch-panel" data-scratch hidden>
+          <h2>Tu raspe</h2>
+          <div class="scratch-surface"><span aria-hidden="true">✦</span><canvas aria-hidden="true"></canvas></div>
+          <button class="button button-dark scratch-reveal" type="button">Revelar mi raspe</button>
+          <p class="scratch-result" role="status"></p>
+        </section>
+      </div>
+    </article>
+  </template>
 </body>
 </html>

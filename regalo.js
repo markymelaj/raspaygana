@@ -1,69 +1,55 @@
-'use strict';
+import { character, checkout, connectScratch, giftToken, paintCard } from './entrega.js?v=901';
 
 const get = id => document.getElementById(id);
-const token = /^#regalo=([a-f0-9]{64})$/.exec(location.hash)?.[1];
-const titles = { navidad:'¡Feliz Navidad!', nuevo:'¡Feliz 2027!', secreto:'Alguien pensó en ti' };
-const form = get('giftScratchForm');
-const resultLine = get('giftResult');
+const form = get('giftContact');
+const emailInput = get('giftEmail');
+const phoneInput = get('giftPhone');
 
-async function giftRequest(action,body) {
-  const response = await fetch(`/api/checkout?action=${action}`,{
-    method:'POST',headers:{ 'Content-Type':'application/json' },body:JSON.stringify(body),cache:'no-store'
-  });
-  if (!response.ok) throw Error('El regalo no está disponible.');
-  return response.json();
-}
+emailInput.addEventListener('input',() => emailInput.setCustomValidity(''));
+phoneInput.addEventListener('input',() => emailInput.setCustomValidity(''));
 
 async function loadGift() {
-  let giftToken = token;
+  let token = giftToken(location.hash);
   try {
-    if (giftToken) {
-      sessionStorage.setItem('ryg-open-gift',giftToken);
+    if (token) {
+      sessionStorage.setItem('ryg-open-gift',token);
       history.replaceState(history.state,'',location.pathname);
-    } else giftToken = sessionStorage.getItem('ryg-open-gift');
-  } catch { /* A recipient can still use the original link. */ }
-  if (!giftToken) {
-    get('giftStatus').textContent = 'Abre el enlace que te enviaron para ver tu tarjeta.';
+    } else if (!location.hash) token = sessionStorage.getItem('ryg-open-gift');
+  } catch { /* The link still works with browser storage disabled. */ }
+  const status = get('giftStatus');
+  if (!token) {
+    status.textContent = 'Abre el enlace que te enviaron para ver tu tarjeta.';
     return;
   }
   try {
-    const gift = await giftRequest('gift',{ token:giftToken });
-    get('giftCard').dataset.design = gift.design;
-    get('giftGreeting').textContent = titles[gift.design] || 'Un regalo para ti';
-    get('giftRecipient').textContent = gift.recipient ? `Para ${gift.recipient}` : '';
-    get('giftMessage').textContent = gift.message || '';
-    get('giftSender').textContent = gift.sender ? `De ${gift.sender}` : '';
-    get('giftCard').hidden = false;
-    get('giftStatus').textContent = gift.duo ? 'Tu tarjeta incluye un raspe personal.' : '';
+    const gift = await checkout('gift',{ token });
+    const card = get('giftCard');
+    paintCard(card,gift);
+    get('coverCharacter').className = 'character-art ' + character(gift.design);
+    get('giftCover').hidden = false;
+    status.textContent = gift.duo ? 'Tu tarjeta trae una dedicatoria y un raspe.' : 'Alguien especial pensó en ti.';
+    get('openGift').addEventListener('click',() => {
+      get('giftCover').hidden = true;
+      get('giftContent').hidden = false;
+      card.querySelector('[data-card-title]').focus();
+    },{ once:true });
     if (gift.duo) {
-      form.hidden = false;
-      if (gift.claimed) get('giftContactHelp').textContent = 'Ingresa los mismos datos de contacto que usaste al registrar este raspe.';
-      form.addEventListener('submit',event => openScratch(event,giftToken));
+      const panel = get('giftScratchPanel');
+      panel.hidden = false;
+      if (gift.claimed) get('giftContactHelp').textContent = 'Para volver a ver tu raspe, usa el correo o teléfono que registraste.';
+      connectScratch(panel,async () => {
+        const email = emailInput.value.trim();
+        const phone = phoneInput.value.trim().replace(/[ ()-]/g,'');
+        if (!email && !phone) throw Error('Ingresa tu correo o teléfono para revelar el raspe.');
+        if (phone && !/^(?:\+56)?[2-9]\d{8}$/.test(phone)) throw Error('Ingresa un teléfono chileno válido.');
+        const result = await checkout('scratch-gift',{ token,email,phone });
+        if (result.entry && result.state !== 'claimed') form.hidden = result.state !== 'waiting';
+        return result;
+      },null,form);
     }
-  } catch (error) { get('giftStatus').textContent = error.message; }
+  } catch (error) {
+    status.textContent = error.status === 404 ? 'Este regalo ya no está disponible.' : 'No pudimos cargar tu tarjeta. Intenta abrir el enlace otra vez.';
+  }
 }
 
-async function openScratch(event,giftToken) {
-  event.preventDefault();
-  const button = get('giftScratchButton');
-  const email = get('giftEmail').value.trim();
-  const phone = get('giftPhone').value.trim().replace(/[ ()-]/g,'');
-  if (!email && !phone) return void (resultLine.textContent = 'Ingresa un correo o un teléfono.');
-  if (phone && !/^(?:\+56)?[2-9]\d{8}$/.test(phone)) return void (resultLine.textContent = 'Ingresa un teléfono chileno válido.');
-  button.disabled = true;
-  try {
-    const result = await giftRequest('scratch-gift',{ token:giftToken,email,phone });
-    const amount = Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(result.amount || 0);
-    const messages = {
-      claimed:'Este raspe ya se registró con otros datos de contacto.',
-      waiting:'Tu participación ya está registrada. Puedes volver cuando se habilite un premio instantáneo.',
-      registered:'Tu participación está registrada para el sorteo.', closed:'El período para raspar terminó.',
-      revealed:result.amount ? `¡Ganaste una gift card de ${amount}! Te contactaremos para entregarla.` :
-        'Este raspe quedó registrado para el sorteo de fin de año.'
-    };
-    resultLine.textContent = `${messages[result.state] || 'No se pudo abrir el raspe.'}${result.entry ? ` Código ${result.entry}.` : ''}`;
-  } catch (error) { resultLine.textContent = error.message; }
-  finally { button.disabled = false; }
-}
-
-loadGift();
+void loadGift();

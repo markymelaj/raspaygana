@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
   <title>Raspa y Gana · Tarjetas digitales con raspe</title>
   <meta name="description" content="Regala una tarjeta digital con dedicatoria y descubre tu raspe. Elige Individual, Dúo o Premium desde $990.">
   <meta property="og:title" content="Diciembre viene lleno de regalos · Raspa y Gana">
   <meta property="og:description" content="Una tarjeta con tu dedicatoria. Un raspe para ti. Conoce el Pack Dúo por $1.490.">
-  <meta property="og:image" content="https://raspaygana-demo-sistemas-1879s-projects.vercel.app/invitacion.jpg">
+  <meta property="og:image" content="https://raspaygana-demo-sistemas-1879s-projects.vercel.app/regalos-hero.jpg">
   <link rel="icon" href="/marca.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=DM+Sans:wght@400..750&amp;family=Instrument+Serif:ital@0;1&amp;display=swap">
   <link rel="stylesheet" href="/coleccion.css?v=828">
-  <script src="/store.js?v=827" defer></script>
+  <link rel="stylesheet" href="/regalos.css?v=1">
+  <script src="/store.js?v=901" defer></script>
 </head>
 <body class="collection">
   <a class="skip" href="#coleccion">Saltar a las tarjetas</a>
@@ -33,22 +33,27 @@
   <main>
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow">Tarjetas digitales con raspe</p>
+        <p class="eyebrow">Tarjetas para regalar por WhatsApp</p>
         <h1 id="hero-title">Diciembre viene lleno de <em>regalos.</em></h1>
-        <p class="intro">Personaliza una tarjeta para alguien especial y quédate con un raspe para ti. Con el Pack Dúo, la persona que la recibe también raspa.</p>
+        <p class="intro">Escribe una dedicatoria, envía un regalo y descubre tu raspe. Con el Pack Dúo, quien recibe la tarjeta también tiene una sorpresa.</p>
         <div class="hero-actions">
-          <button type="button" class="button button-dark" data-product="duo">Elegir Pack Dúo <span class="cta-price">$1.490 <span aria-hidden="true">↗</span></span></button>
+          <button type="button" class="button button-dark" data-product="duo">Regalar un Pack Dúo <span class="cta-price">$1.490 <span aria-hidden="true">↗</span></span></button>
           <a class="text-link" href="#coleccion">Ver tarjetas desde $990</a>
         </div>
       </div>
       <div class="hero-visual">
-        <img class="hero-photo" src="/hero-diciembre.jpg" alt="Tarjeta color vino con una roseta, sobre crema y raspe dorado" width="1320" height="880" fetchpriority="high">
+        <img class="hero-photo" src="/regalos-hero.jpg" alt="Rudi el reno y Pipo el pingüino junto a un regalo de Navidad" width="1536" height="1024" fetchpriority="high">
         <a class="hero-prize" href="#sorteo">
           <span><span class="hero-prize-date">31 DE DICIEMBRE</span><span class="hero-prize-label">Sorteo de fin de año</span></span>
           <strong>$500.000</strong><span class="badge-arrow" aria-hidden="true">↗</span>
         </a>
       </div>
     </section>
+
+    <div class="shell prize-strip">
+      <a href="#sorteo"><span>Premios instantáneos</span><strong>Gift cards de hasta $50.000</strong></a>
+      <a href="#sorteo"><span>31 de diciembre</span><strong>Sorteo de $500.000</strong></a>
+    </div>
 
     <section class="shell shop" id="coleccion" aria-labelledby="shop-title">
       <div class="section-head">
@@ -58,8 +63,8 @@
       <div class="offers">
         <article class="offer offer-duo">
           <div class="offer-art art-duo" aria-hidden="true">
-            <span class="art-paper"><span class="card-flower">✳</span><span>Con cariño</span></span>
-            <span class="art-ticket art-ticket-back">✦</span><span class="art-ticket">✦</span>
+            <span class="character-art rudi"></span><span class="character-art pipo"></span>
+            <span class="offer-art-label">Un raspe para cada uno</span>
           </div>
           <div class="offer-body">
             <div class="offer-title"><h3>Pack Dúo</h3><strong>$1.490</strong></div>
@@ -70,7 +75,7 @@
 
         <article class="offer">
           <div class="offer-art art-single" aria-hidden="true">
-            <span class="art-paper"><span class="card-flower">✳</span><span>Para ti</span></span><span class="art-ticket">✦</span>
+            <span class="character-art copito"></span><span class="offer-art-label">Tu tarjeta y tu raspe</span>
           </div>
           <div class="offer-body">
             <div class="offer-title"><h3>Individual</h3><strong>$990</strong></div>
@@ -81,8 +86,8 @@
 
         <article class="offer">
           <div class="offer-art art-premium" aria-hidden="true">
-            <span class="art-paper"><span class="card-flower">✳</span><span>Con todo</span></span><span class="art-ticket">✦</span>
-            <span class="art-orbit">✧</span>
+            <span class="character-art rudi"></span><span class="character-art pipo"></span><span class="character-art niko"></span><span class="character-art copito"></span>
+            <span class="offer-art-label">Colección de cuatro personajes</span>
           </div>
           <div class="offer-body">
             <div class="offer-title"><h3>Premium</h3><strong>$1.990</strong></div>
@@ -93,6 +98,15 @@
       </div>
     </section>
 
+    <section class="shell character-section" aria-labelledby="characters-title">
+      <div class="section-head"><h2 id="characters-title">Conoce a la colección.</h2><p>Cuatro personajes para cuatro formas de decir «pensé en ti».</p></div>
+      <div class="character-row">
+        <article><div class="character-art rudi" aria-hidden="true"></div><h3>Rudi</h3><p>El reno aventurero</p></article>
+        <article><div class="character-art pipo" aria-hidden="true"></div><h3>Pipo</h3><p>El pingüino divertido</p></article>
+        <article><div class="character-art niko" aria-hidden="true"></div><h3>Niko</h3><p>El duende creativo</p></article>
+        <article><div class="character-art copito" aria-hidden="true"></div><h3>Copito</h3><p>El oso cariñoso</p></article>
+      </div>
+    </section>
     <section class="prizes" id="sorteo" aria-labelledby="draw-title">
       <div class="shell prize-layout">
         <div class="draw-copy">
@@ -109,6 +123,7 @@
         </div>
         <div class="regular-prizes">
           <div><p>14 gift cards de hasta $50.000</p><small>Se habilitan para el raspe según la recaudación. Las que queden sin entregar se sortean el 31 de diciembre.</small></div>
+          <p id="instantStatus" class="instant-status" role="status" hidden></p>
           <ul aria-label="Montos de los premios instantáneos">
             <li>$2.000</li><li>$5.000</li><li>$10.000</li><li>$20.000</li><li>$50.000</li>
           </ul>
@@ -139,7 +154,7 @@
   <footer class="site-footer">
     <div class="shell foot-inner">
       <a class="logo" href="/" aria-label="Raspa y Gana, inicio"><span class="logo-mark" aria-hidden="true">✳</span><span>raspa<br>y gana<span class="logo-dot">.</span></span></a>
-      <a id="sharePreview" class="text-link" href="https://wa.me/?text=Diciembre%20viene%20lleno%20de%20regalos.%20Mira%20la%20colecci%C3%B3n%3A%20https%3A%2F%2Fraspaygana-demo-sistemas-1879s-projects.vercel.app%2Finvitacion.html" target="_blank" rel="noopener noreferrer">Compartir la colección por WhatsApp <span aria-hidden="true">↗</span></a>
+      <a id="sharePreview" class="text-link" href="https://wa.me/?text=Diciembre%20viene%20lleno%20de%20regalos.%20Mira%20la%20colecci%C3%B3n%3A%20https%3A%2F%2Fraspaygana-demo-sistemas-1879s-projects.vercel.app%2F" target="_blank" rel="noopener noreferrer">Compartir la colección por WhatsApp <span aria-hidden="true">↗</span></a>
       <small>© 2026 Raspa y Gana</small>
     </div>
   </footer>
@@ -152,7 +167,7 @@
     <div class="customizer-grid">
       <div class="customizer-art">
         <div class="custom-card" id="cardPreview">
-          <span class="custom-star" aria-hidden="true">✳</span>
+          <div class="card-portrait" aria-hidden="true"></div>
           <strong id="previewTitle">¡Feliz Navidad!</strong>
           <p id="previewTo"></p>
           <p id="previewMsg">Un detalle para alguien especial.</p>
@@ -164,13 +179,17 @@
         <div class="offer-title"><h2 id="previewName">Pack Dúo</h2><strong id="previewPrice">$1.490</strong></div>
         <p id="previewDesc"></p>
         <label for="design">Diseño</label>
-        <select id="design"><option value="navidad">Navidad</option><option value="nuevo">Año Nuevo</option><option value="secreto">Regalo secreto</option></select>
-        <label for="recipient">Para (opcional)</label>
-        <input id="recipient" maxlength="50">
-        <label for="dedication">Dedicatoria (opcional)</label>
-        <textarea id="dedication" maxlength="300" rows="3"></textarea>
-        <label for="sender">De (opcional)</label>
-        <input id="sender" maxlength="50">
+        <select id="design"><option value="navidad">Rudi · Navidad</option><option value="nuevo">Pipo · Año Nuevo</option><option value="secreto">Copito · Regalo secreto</option><option value="duende">Niko · Un detalle especial</option></select>
+        <details class="dedication-fields">
+          <summary id="dedicationSummary">Agregar una dedicatoria</summary>
+          <label for="recipient">Para (opcional)</label>
+          <input id="recipient" maxlength="50">
+          <label for="dedication">Dedicatoria (opcional)</label>
+          <textarea id="dedication" maxlength="300" rows="2"></textarea>
+          <label for="sender">De (opcional)</label>
+          <input id="sender" maxlength="50">
+        </details>
+        <div id="extraCards" hidden></div>
         <fieldset class="checkout-contact" aria-describedby="contactHelp">
           <legend>Datos de contacto</legend>
           <p id="contactHelp">Ingresa al menos un correo o teléfono para recibir avisos sobre tu compra y premios.</p>
@@ -183,6 +202,7 @@
           <input id="checkoutAccept" type="checkbox">
           <label for="checkoutAccept">Leí y acepto las <a id="checkoutTermsLink" target="_blank" rel="noopener noreferrer">condiciones de participación</a>.</label>
         </div>
+        <p class="purchase-note">Cada raspe válido participa por $500.000. Los premios instantáneos se habilitan según la recaudación.</p>
         <div class="checkout-actions">
           <button type="submit" class="button button-dark" id="checkoutButton" hidden>Continuar al pago <span aria-hidden="true">↗</span></button>
           <button type="button" class="button button-outline" id="checkoutBack">Volver a las tarjetas</button>
@@ -191,5 +211,14 @@
       </form>
     </div>
   </dialog>
+  <template id="extraCardTemplate">
+    <details class="dedication-fields">
+      <summary></summary>
+      <label>Diseño <select name="design"><option value="navidad">Rudi · Navidad</option><option value="nuevo">Pipo · Año Nuevo</option><option value="secreto">Copito · Regalo secreto</option><option value="duende">Niko · Un detalle especial</option></select></label>
+      <label>Para (opcional) <input name="recipient" maxlength="50"></label>
+      <label>Dedicatoria (opcional) <textarea name="message" maxlength="300" rows="2"></textarea></label>
+      <label>De (opcional) <input name="sender" maxlength="50"></label>
+    </details>
+  </template>
 </body>
 </html>

@@ -5,33 +5,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="description" content="Alguien te envió una tarjeta de Raspa y Gana.">
-  <title>Tu tarjeta · Raspa y Gana</title>
-  <link rel="stylesheet" href="/coleccion.css?v=827">
-  <script src="/regalo.js?v=827" defer></script>
+  <meta property="og:title" content="Te enviaron una tarjeta de Raspa y Gana">
+  <meta property="og:description" content="Abre tu tarjeta para descubrir tu dedicatoria.">
+  <meta property="og:image" content="https://raspaygana-demo-sistemas-1879s-projects.vercel.app/regalos-hero.jpg">
+  <title>Una tarjeta para ti · Raspa y Gana</title>
+  <link rel="icon" href="/marca.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;650;750&family=Instrument+Serif:ital@1&display=swap">
+  <link rel="stylesheet" href="/coleccion.css?v=828">
+  <link rel="stylesheet" href="/regalos.css?v=1">
+  <script type="module" src="/regalo.js?v=901"></script>
 </head>
-<body>
-  <main class="shell invitation">
-    <section class="invite-box" aria-labelledby="giftTitle">
+<body class="delivery">
+  <header class="site-head"><nav class="shell head-inner" aria-label="Principal">
+    <a class="logo" href="/" aria-label="Raspa y Gana, inicio"><span class="logo-mark" aria-hidden="true">✳</span><span>raspa<br>y gana<span class="logo-dot">.</span></span></a>
+    <a class="button button-small" href="/#coleccion">Ver tarjetas</a>
+  </nav></header>
+  <main class="delivery-wrap">
+    <header class="delivery-heading">
+      <p class="eyebrow">Diciembre viene lleno de regalos</p>
       <h1 id="giftTitle">Una tarjeta para ti</h1>
-      <p id="giftStatus" class="intro" role="status">Abriendo la tarjeta…</p>
-      <div id="giftCard" class="custom-card" hidden>
-        <span class="custom-star" aria-hidden="true">✶</span>
-        <h2 id="giftGreeting"></h2>
-        <p id="giftRecipient"></p>
-        <p id="giftMessage"></p>
-        <small id="giftSender"></small>
-      </div>
-      <form id="giftScratchForm" class="gift-contact" hidden>
-        <p id="giftContactHelp">Ingresa un correo o un teléfono para registrar tu participación y poder avisarte.</p>
-        <label for="giftEmail">Correo electrónico</label>
-        <input id="giftEmail" type="email" autocomplete="email" maxlength="254">
-        <label for="giftPhone">Teléfono chileno</label>
-        <input id="giftPhone" type="tel" autocomplete="tel" maxlength="20" placeholder="+56 9 1234 5678">
-        <button id="giftScratchButton" class="button button-dark" type="submit">Abrir mi raspe</button>
-        <p id="giftResult" role="status"></p>
-      </form>
-      <a class="button button-outline" href="/">Ver las tarjetas</a>
+      <p id="giftStatus" class="intro" role="status">Cargando tu tarjeta…</p>
+    </header>
+    <section class="gift-cover" id="giftCover" hidden>
+      <div class="character-art rudi" id="coverCharacter" aria-hidden="true"></div>
+      <button class="button" id="openGift" type="button">Abrir mi tarjeta <span aria-hidden="true">✦</span></button>
     </section>
+    <div id="giftContent" hidden>
+      <article class="delivery-item">
+        <div class="custom-card" id="giftCard"><div class="card-portrait" aria-hidden="true"></div><h2 data-card-title tabindex="-1"></h2><p data-card-recipient></p><p data-card-message></p><small data-card-sender></small></div>
+        <div class="delivery-pane">
+          <section id="giftScratchPanel" class="scratch-panel" hidden>
+            <h2>Dentro de tu tarjeta hay un raspe</h2>
+            <form id="giftContact" class="gift-contact">
+              <p id="giftContactHelp">Ingresa tu correo o teléfono para registrar tu participación.</p>
+              <label for="giftEmail">Correo electrónico</label>
+              <input id="giftEmail" type="email" autocomplete="email" maxlength="254">
+              <label for="giftPhone">Teléfono chileno</label>
+              <input id="giftPhone" type="tel" autocomplete="tel" maxlength="20" placeholder="+56 9 1234 5678">
+            </form>
+            <div class="scratch-surface"><span aria-hidden="true">✦</span><canvas aria-hidden="true"></canvas></div>
+            <button class="button button-dark scratch-reveal" type="submit" form="giftContact">Revelar mi raspe</button>
+            <p class="scratch-result" role="status"></p>
+          </section>
+          <section class="gift-cta" id="createGift">
+            <h2>¿A quién le alegrarías el día?</h2>
+            <p>Personaliza una tarjeta y regala una sorpresa por WhatsApp. Desde $990.</p>
+            <a class="button" href="/#coleccion">Crear una tarjeta <span aria-hidden="true">↗</span></a>
+          </section>
+        </div>
+      </article>
+    </div>
   </main>
 </body>
 </html>

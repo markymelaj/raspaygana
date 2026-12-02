@@ -1,21 +1,17 @@
 'use strict';
 
+const { createHmac } = require('node:crypto');
 const { cleanCheckout, cleanContact, id, checkoutKey } = require('../lib/checkout-input');
 const { loadCheckoutConfig, allowed, protect } = require('../lib/checkout-config');
 const { confirmPayment, paymentId, checkoutUrl } = require('../lib/mercadopago');
 
 const missing = res => res.status(404).json({ error: 'not_found' });
 const invalid = res => res.status(400).json({ error: 'invalid_input' });
-const premiumCharacters = [
-  { symbol:'✶', name:'Estela', message:'Que esta noche encuentres una luz en los pequeños detalles.' },
-  { symbol:'❄', name:'Copito', message:'Un abrazo que abriga, incluso cuando estamos lejos.' },
-  { symbol:'☾', name:'Lunita', message:'Que el próximo año te sorprenda con algo bonito.' }
-];
 
 function readBody(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') return null;
   const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
-  if (!raw || Buffer.byteLength(raw) > 4096) return null;
+  if (!raw || Buffer.byteLength(raw) > 8192) return null;
   try {
     const body = JSON.parse(raw);
     return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
@@ -33,7 +29,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         if (config.live) {
           const offer = await config.store.offer();
           return res.status(200).json(offer ? { available:true, terms:offer.terms, version:offer.terms_version,
-            ...(config.public ? { products:offer.products } : { product:'single' }) } : { available:false });
+            ...(config.public ? { products:offer.products, instant:offer.instant } : { product:'single' }) } : { available:false });
         }
         const available = await config.store.gate();
         return res.status(200).json({ available });
@@ -48,6 +44,13 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         if (!input) return invalid(res);
         if (config.live && (body.accepted !== true || typeof body.termsVersion !== 'string' ||
             !/^[A-Za-z0-9._-]{1,80}$/.test(body.termsVersion))) return invalid(res);
+        if (input.product === 'triple') {
+          if (!config.public) return missing(res);
+          const previous = await config.store.get(body.source.order,body.source.key);
+          if (!previous?.receipt_public || previous.state !== 'paid' || previous.product_code === 'triple') return missing(res);
+          const expected = createHmac('sha256',Buffer.from(body.source.key,'hex')).update('raspaygana:triple:checkout').digest('hex');
+          if (input.key !== expected) return invalid(res);
+        }
         const order = await config.store.create(input, body.termsVersion);
         if (!order) return res.status(409).json({ error: 'unmatched_checkout' });
         if (order.state !== 'created' || Date.parse(order.expires_at) <= Date.now()) return res.status(409).json({ error: 'closed_checkout' });
@@ -76,11 +79,13 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         return res.status(200).json({ state:order.state, total:order.total_clp, scratches:order.issued_scratches,
           ...(config.live && order.state === 'paid' ? { card:order.card, entry:order.entry,
             ...(order.receipt_public ? { public:true, product:order.product_code,
-              ...(order.product_code === 'premium' ? { characters:premiumCharacters } : {}) } : {}) } : {}) });
+              cards:await config.store.cards(body.order,body.key) } : {}) } : {}) });
       }
       if (config.public && ['share','scratch'].includes(action)) {
         if (!id(body.order) || !checkoutKey(body.key)) return invalid(res);
-        const result = await config.store[action](body.order,body.key);
+        const slot = body.slot ?? 1;
+        if (!Number.isInteger(slot) || slot < 1 || slot > 3) return invalid(res);
+        const result = await config.store[action](body.order,body.key,slot);
         return result ? res.status(200).json(action === 'share' ? { token:result } : result) : missing(res);
       }
       if (config.public && ['gift','scratch-gift'].includes(action)) {
