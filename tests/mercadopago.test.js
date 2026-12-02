@@ -67,6 +67,32 @@ test('provider reconciliation rejects a live payment, another collector, currenc
   assert.equal(sandboxConfig({ VERCEL_ENV:'production', RYG_MP_SANDBOX:'1' }), null);
 });
 
+test('the production adapter separates preferences and payment references from QA', async () => {
+  const liveUrl = 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=123456-live';
+  let resultUrl = liveUrl;
+  let payload;
+  const client = createMercadoPago({ token:'placeholder-for-test', origin, collectorId:'9876', live:true,
+    fetchImpl:async (_url, request) => {
+      payload = JSON.parse(request.body);
+      return { ok:true, json:async()=>({ id:'123456-live', collector_id:9876, init_point:resultUrl, sandbox_init_point:sandboxUrl }) };
+    } });
+  const purchase = { id:order, product_code:'single', total_clp:990, expires_at:expiry, title:'Tarjeta individual' };
+  assert.equal((await client.createPreference(purchase)).url,liveUrl);
+  assert.equal(payload.external_reference,`ryg-live-${order}`);
+  assert.equal(payload.items[0].unit_price,990);
+  resultUrl = sandboxUrl;
+  await assert.rejects(client.createPreference(purchase), /production preference/);
+
+  const live = { ...approved, external_reference:`ryg-live-${order}`, live_mode:true, transaction_amount:990,
+    date_approved:'2026-12-02T11:59:50.000Z' };
+  assert.equal(confirmPayment(live,'4321','9876',true).amount,990);
+  assert.equal(confirmPayment(live,'4321','9876'),null);
+  assert.equal(confirmPayment(approved,'4321','9876',true),null);
+  assert.equal(confirmPayment({ ...live, live_mode:false },'4321','9876',true),null);
+  assert.equal(confirmPayment({ ...live, collector_id:42 },'4321','9876',true),null);
+  assert.equal(confirmPayment({ ...live, date_approved:null },'4321','9876',true),null);
+});
+
 test('checkout API rejects missing contact, foreign origin and a mismatched return payment', async () => {
   let settled = false;
   const store = { gate:async()=>true, get:async()=>({ id:order, total_clp:1490 }), settle:async()=>{settled=true;} };

@@ -178,6 +178,10 @@
           <label for="checkoutPhone">Teléfono chileno</label>
           <input id="checkoutPhone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+56 9 1234 5678">
         </fieldset>
+        <div id="checkoutTerms" hidden>
+          <input id="checkoutAccept" type="checkbox">
+          <label for="checkoutAccept">Leí y acepto las <a id="checkoutTermsLink" target="_blank" rel="noopener noreferrer">bases de la campaña</a>.</label>
+        </div>
         <div class="checkout-actions">
           <button type="submit" class="button button-dark" id="checkoutButton" hidden>Continuar al pago <span aria-hidden="true">↗</span></button>
           <button type="button" class="button button-outline" id="checkoutBack">Volver a las tarjetas</button>

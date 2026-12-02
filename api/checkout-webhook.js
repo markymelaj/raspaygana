@@ -1,9 +1,9 @@
 'use strict';
 
-const { sandboxConfig, protect } = require('../lib/checkout-config');
+const { checkoutConfig, protect } = require('../lib/checkout-config');
 const { confirmPayment, signedPaymentId } = require('../lib/mercadopago');
 
-function createWebhookHandler(load = sandboxConfig) {
+function createWebhookHandler(load = checkoutConfig) {
   return async function webhook(req, res) {
     protect(res);
     if (req.method !== 'POST') return res.status(405).end();
@@ -12,8 +12,8 @@ function createWebhookHandler(load = sandboxConfig) {
       if (!config) return res.status(404).end();
       const paymentId = signedPaymentId(req, config.webhookSecret);
       if (!paymentId) return res.status(401).end();
-      if (!(await config.store.gate())) return res.status(404).end();
-      const payment = confirmPayment(await config.mp.getPayment(paymentId), paymentId, config.collector);
+      if (!config.live && !(await config.store.gate())) return res.status(404).end();
+      const payment = confirmPayment(await config.mp.getPayment(paymentId), paymentId, config.collector, config.live === true);
       if (payment) await config.store.settle(payment);
       return res.status(200).end();
     } catch (error) {

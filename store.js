@@ -12,6 +12,7 @@ const checkoutMessage = get('checkoutMessage');
 let selectedProduct;
 let access;
 let attempt;
+let checkoutOffer;
 
 function randomKey() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -27,8 +28,19 @@ async function enableCheckout() {
     } else access = sessionStorage.getItem('ryg-sandbox-access');
     if (!access) return;
     const response = await fetch('/api/checkout?action=config', { headers: { 'X-RYG-Sandbox-Key': access }, cache: 'no-store' });
-    checkoutButton.hidden = !(response.ok && (await response.json()).available);
+    checkoutOffer = response.ok ? await response.json() : null;
+    updateCheckout();
   } catch { checkoutButton.hidden = true; }
+}
+
+function updateCheckout() {
+  const visible = checkoutOffer?.available && (!checkoutOffer.product || checkoutOffer.product === selectedProduct);
+  checkoutButton.hidden = !visible;
+  const hasTerms = visible && /^\/bases\/[a-z0-9-]+\.html$/.test(checkoutOffer.terms || '');
+  get('checkoutTerms').hidden = !hasTerms;
+  get('checkoutAccept').required = !!hasTerms;
+  get('checkoutEmail').required = !!hasTerms;
+  if (hasTerms) get('checkoutTermsLink').href = checkoutOffer.terms;
 }
 
 function updateCard() {
@@ -45,6 +57,7 @@ for (const button of document.querySelectorAll('[data-product]')) {
     const product = products[button.dataset.product];
     if (!product) return;
     selectedProduct = button.dataset.product;
+    updateCheckout();
     checkoutMessage.textContent = '';
     for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) {
       get(id).textContent = product[index];
@@ -81,7 +94,8 @@ get('checkoutForm').addEventListener('submit', async event => {
     return;
   }
   const order = { product: selectedProduct, email, phone, design: get('design').value,
-    recipient: get('recipient').value, sender: get('sender').value, message: get('dedication').value };
+    recipient: get('recipient').value, sender: get('sender').value, message: get('dedication').value,
+    ...(checkoutOffer?.version ? { termsVersion:checkoutOffer.version, accepted:get('checkoutAccept').checked } : {}) };
   const intent = JSON.stringify(order);
   if (attempt?.intent !== intent) attempt = { intent, key: randomKey() };
   checkoutButton.disabled = true;
