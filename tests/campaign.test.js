@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {cleanDraft}=require('../lib/campaign-validation'),{makeCampaignStore,fromEnvironment}=require('../lib/neon-campaign');const initial={"name":"Navidad viene con premios","status":"draft","startsAt":"2026-12-05T09:00:00-03:00","endsAt":"2026-12-24T20:00:00-03:00","claimDays":10,"deliveryBusinessDays":2,"prizes":[{"amount":2000,"quantity":5,"releaseAt":"2026-12-05T12:00:00-03:00"},{"amount":5000,"quantity":4,"releaseAt":"2026-12-08T12:00:00-03:00"},{"amount":10000,"quantity":3,"releaseAt":"2026-12-12T12:00:00-03:00"},{"amount":20000,"quantity":1,"releaseAt":"2026-12-18T12:00:00-03:00"},{"amount":50000,"quantity":1,"releaseAt":"2026-12-23T12:00:00-03:00"}]},fresh=()=>JSON.parse(JSON.stringify(initial));
+test('budget',()=>assert.equal(cleanDraft(fresh()).prizes.reduce((n,p)=>n+p.amount*p.quantity,0),130000));
+test('active rejected',()=>assert.throws(()=>cleanDraft({...fresh(),status:'active'})));
+test('negative and fractional rejected',()=>{for(const p of [{amount:-1},{quantity:1.5}]){let d=fresh();Object.assign(d.prizes[0],p);assert.throws(()=>cleanDraft(d))}});
+test('outside window',()=>{let d=fresh();d.prizes[0].releaseAt='2026-12-25T12:00:00-03:00';assert.throws(()=>cleanDraft(d))});
+test('invalid date',()=>assert.throws(()=>cleanDraft({...fresh(),endsAt:'2026-12-32T20:00:00-03:00'})));
+test('untrusted flags removed',()=>assert.equal(cleanDraft({...fresh(),paymentsEnabled:true}).paymentsEnabled,undefined));
+test('parameterized read/write',async()=>{let calls=[];let s=makeCampaignStore(async(q,...p)=>{calls.push(p);return [{config:initial,revision:1}]});assert.equal((await s.get()).revision,1);assert.equal((await s.save(fresh(),0)).revision,1);assert.equal(calls[1][1],0);assert.equal(JSON.parse(calls[1][0]).status,'draft')});
+test('conflict',async()=>assert.equal(await makeCampaignStore(async()=>[]).save(fresh(),0),null));
+test('unrelated DB rejected',()=>assert.throws(()=>fromEnvironment({DATABASE_URL:'postgresql://u:p@example.org/bellavista'})));
