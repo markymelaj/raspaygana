@@ -62,9 +62,11 @@ function updateCheckout() {
   const hasTerms = visible && /^\/bases\/[a-z0-9-]+\.html$/.test(checkoutOffer.terms || '');
   get('checkoutTerms').hidden = !hasTerms;
   get('checkoutAccept').required = !!hasTerms;
-  get('checkoutEmail').required = !!hasTerms && !checkoutOffer.products;
-  get('contactHelp').textContent = get('checkoutEmail').required ? 'Usa tu correo verificado para registrar la compra y la participación.' :
-    'Ingresa al menos un correo o teléfono para recibir avisos sobre tu compra y premios.';
+  get('checkoutEmail').required = Boolean(hasTerms);
+  get('contactHelp').textContent = hasTerms && checkoutOffer.products
+    ? 'Usaremos tu correo para el respaldo de tu compra y para contactarte si ganas.'
+    : hasTerms ? 'Usa tu correo verificado para registrar la compra y la participación.'
+      : 'Ingresa un correo o teléfono de contacto.';
   if (hasTerms) get('checkoutTermsLink').href = checkoutOffer.terms;
   if (Number.isSafeInteger(price)) get('previewPrice').textContent = currency.format(price);
 }
@@ -156,7 +158,11 @@ get('checkoutForm').addEventListener('submit', async event => {
       method:'POST', headers:{ 'Content-Type':'application/json', ...(access ? { 'X-RYG-Sandbox-Key':access } : {}) },
       body: JSON.stringify({ ...order, key: attempt.key }), cache: 'no-store'
     });
-    if (!response.ok) throw Error(response.status === 409 ? 'No se pudo reabrir este pedido. Revisa si hay un pago pendiente.' : 'No pudimos iniciar el pago. Intenta nuevamente.');
+    if (!response.ok) {
+      const failure = await response.json().catch(() => ({}));
+      if (failure.error === 'offer_used') throw Error('La oferta 3×2 ya se usó con esta compra.');
+      throw Error(response.status === 409 ? 'No se pudo reabrir este pedido. Revisa si hay un pago pendiente.' : 'No pudimos iniciar el pago. Intenta nuevamente.');
+    }
     const result = await response.json();
     const receipt = JSON.stringify({ order:result.order, key:attempt.key });
     sessionStorage.setItem('ryg-receipt',receipt);

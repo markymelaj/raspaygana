@@ -39,6 +39,12 @@ Los umbrales instantáneos son acumulativos en el orden de los premios y usan ve
 
 ## Verificación realizada
 
+### Avisos de compra y adjudicación
+
+`011_transactional_notifications.sql` registra el comprobante al confirmar el pago y el aviso de operación al adjudicar cada premio. El comprobante incluye el acceso privado y las participaciones del comprador. El contacto de cada persona ganadora se consulta en `/api/operacion` con el acceso administrativo. En el panel se distingue un envío aceptado por el proveedor de un envío todavía pendiente o que requiere revisión.
+
+Para activar los envíos en Production, verifica el dominio remitente en Resend y guarda una clave con permiso de envío en `RESEND_API_KEY`. Configura también `RYG_MAIL_FROM`, `CRON_SECRET` y, si cambia la dirección de operaciones, `RYG_ALERT_TO`. La tienda conserva los avisos pendientes mientras el proveedor está desconectado. Verifica la llegada del comprobante y su acceso desde otro navegador antes de difundir la campaña. La tarea programada procesa avisos pendientes como respaldo del envío en segundo plano tras cada evento.
+
 Las pruebas de código usan respuestas de pago de ejemplo y claves ficticias. Neon QA verificó con registros sintéticos el monto del Dúo, que un pago pendiente no habilita raspes, que una aprobación duplicada o un aviso tardío no los repite y que el reembolso los revoca. Estos registros no son pagos efectuados en Mercado Pago ni adjudicaciones de premios.
 
 El Preview `dpl_DytK52ekXhzHp8VQwMxthDofAJUk` se desplegó con el commit `01dfe292c479a3dbaa0e49a33c0ced9ab511e322`; la página respondió HTTP 200 y el checkout informó que estaba cerrado. En QA existe el rol limitado `ryg_checkout_runtime`. La migración `006_first_purchase.sql` se aplicó en Neon QA y en la base dedicada de producción, donde se comprobó que no hay autorizaciones de pago ni participaciones. En PostgreSQL local se verificó el flujo con datos sintéticos: autorización cerrada sin bases o fondos, correo verificado, una sola orden de $990, reintento, pago pendiente, importe incorrecto, aprobación repetida y reembolso. El Preview `dpl_BxiYPgJ67Jk12JrCbeSq9CvEVreQ` mostró la tarjeta Individual en escritorio y a 390 px, con el checkout cerrado. No se realizó ningún cobro real.

@@ -2,6 +2,7 @@
 
 const { loadCheckoutConfig, loadProductionProvider, protect } = require('../lib/checkout-config');
 const { confirmPayment, signedPaymentId } = require('../lib/mercadopago');
+const { queueNotifications } = require('../lib/notifications');
 
 function createWebhookHandler(load = loadCheckoutConfig, loadInactive = loadProductionProvider) {
   return async function webhook(req, res) {
@@ -21,7 +22,10 @@ function createWebhookHandler(load = loadCheckoutConfig, loadInactive = loadProd
       }
       if (!config.live && !(await config.store.gate())) return res.status(404).end();
       const payment = confirmPayment(await config.mp.getPayment(paymentId), paymentId, config.collector, config.live === true);
-      if (payment) await config.store.settle(payment);
+      if (payment) {
+        const state = await config.store.settle(payment);
+        if (config.public && state === 'paid') queueNotifications({ order:payment.orderId,kind:'receipt' });
+      }
       return res.status(200).end();
     } catch (error) {
       if (error.providerStatus === 404 || error.code === '22023') return res.status(200).end();

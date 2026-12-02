@@ -4,6 +4,7 @@ const { createHmac } = require('node:crypto');
 const { cleanCheckout, cleanContact, id, checkoutKey } = require('../lib/checkout-input');
 const { loadCheckoutConfig, allowed, protect } = require('../lib/checkout-config');
 const { confirmPayment, paymentId, checkoutUrl } = require('../lib/mercadopago');
+const { queueNotifications } = require('../lib/notifications');
 
 const missing = res => res.status(404).json({ error: 'not_found' });
 const invalid = res => res.status(400).json({ error: 'invalid_input' });
@@ -41,7 +42,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
       if (action === 'create') {
         if (!config.public && !allowed(req.headers['x-ryg-sandbox-key'], config.access)) return missing(res);
         const input = cleanCheckout(body);
-        if (!input) return invalid(res);
+        if (!input || (config.public && !input.email)) return invalid(res);
         if (config.live && (body.accepted !== true || typeof body.termsVersion !== 'string' ||
             !/^[A-Za-z0-9._-]{1,80}$/.test(body.termsVersion))) return invalid(res);
         if (input.product === 'triple') {
@@ -50,6 +51,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
           if (!previous?.receipt_public || previous.state !== 'paid' || previous.product_code === 'triple') return missing(res);
           const expected = createHmac('sha256',Buffer.from(body.source.key,'hex')).update('raspaygana:triple:checkout').digest('hex');
           if (input.key !== expected) return invalid(res);
+          input.card.promoSource = body.source.order.toLowerCase();
         }
         const order = await config.store.create(input, body.termsVersion);
         if (!order) return res.status(409).json({ error: 'unmatched_checkout' });
@@ -76,6 +78,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
           await config.store.settle(payment);
           order = await config.store.get(body.order, body.key);
         }
+        if (config.public && order.state === 'paid') queueNotifications({ order:order.id,kind:'receipt' });
         return res.status(200).json({ state:order.state, total:order.total_clp, scratches:order.issued_scratches,
           ...(config.live && order.state === 'paid' ? { card:order.card, entry:order.entry,
             ...(order.receipt_public ? { public:true, product:order.product_code,
@@ -86,6 +89,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         const slot = body.slot ?? 1;
         if (!Number.isInteger(slot) || slot < 1 || slot > 3) return invalid(res);
         const result = await config.store[action](body.order,body.key,slot);
+        if (action === 'scratch' && result?.amount > 0) queueNotifications({ kind:'award' });
         return result ? res.status(200).json(action === 'share' ? { token:result } : result) : missing(res);
       }
       if (config.public && ['gift','scratch-gift'].includes(action)) {
@@ -93,12 +97,16 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         const contact = action === 'scratch-gift' ? cleanContact(body) : null;
         if (action === 'scratch-gift' && !contact) return invalid(res);
         const result = contact ? await config.store.scratchGift(body.token,contact) : await config.store.gift(body.token);
+        if (contact && result?.amount > 0) queueNotifications({ kind:'award' });
         return result ? res.status(200).json(result) : missing(res);
       }
       return missing(res);
     } catch (error) {
       if (action === 'config') return res.status(200).json({ available: false });
       if (error.code === '22023') return invalid(res);
+      if (action === 'create' && error.code === '23505' && error.constraint === 'triple_offer_once_per_source') {
+        return res.status(409).json({ error:'offer_used' });
+      }
       if (error.providerStatus === 404 && action === 'status') return res.status(409).json({ error: 'payment_not_available' });
       return res.status(503).json({ error: 'unavailable' });
     }

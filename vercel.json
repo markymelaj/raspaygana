@@ -2,7 +2,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public-build",
   "rewrites": [{ "source": "/r", "destination": "/regalo.html" }],
-  "crons": [{ "path": "/api/draw-results", "schedule": "0 2 1 1 *" }],
+  "crons": [
+    { "path": "/api/draw-results", "schedule": "0 2 1 1 *" },
+    { "path": "/api/notificaciones", "schedule": "35 12 * * *" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
