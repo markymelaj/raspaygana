@@ -15,7 +15,47 @@ let access;
 let attempt;
 let checkoutOffer;
 let promoSource;
+let activitySession;
 const currency = new Intl.NumberFormat('es-CL', { style:'currency', currency:'CLP' });
+
+function trackActivity(event,product='') {
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || typeof crypto.randomUUID !== 'function') return;
+  const now = Date.now();
+  try {
+    activitySession ||= JSON.parse(sessionStorage.getItem('ryg-activity') || 'null');
+  } catch { /* Keep the identifier in this page when storage is unavailable. */ }
+  if (!activitySession?.id || !(activitySession.expires > now) || !Array.isArray(activitySession.events)) {
+    activitySession = { id:crypto.randomUUID(),expires:0,events:[] };
+  }
+  activitySession.expires = now + 30 * 60 * 1000;
+  const key = event + ':' + product;
+  if (activitySession.events.includes(key)) {
+    rememberActivity();
+    return;
+  }
+  const session = activitySession;
+  session.events.push(key);
+  rememberActivity();
+  void fetch('/api/checkout?action=activity',{
+    method:'POST',headers:{ 'Content-Type':'application/json' },keepalive:true,
+    body:JSON.stringify({ session:session.id,event,product })
+  }).then(response => {
+    if (!response.ok) throw Error('activity unavailable');
+  }).catch(() => {
+    session.events = session.events.filter(recorded => recorded !== key);
+    if (activitySession === session) rememberActivity();
+  });
+}
+
+function rememberActivity() {
+  try { sessionStorage.setItem('ryg-activity',JSON.stringify(activitySession)); } catch { /* Continue without storage. */ }
+}
+
+function trackFirstVisit() {
+  if (document.visibilityState !== 'visible') return;
+  trackActivity('visit');
+  document.removeEventListener('visibilitychange',trackFirstVisit);
+}
 
 function randomKey() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
@@ -83,6 +123,7 @@ function updateCard() {
 function openProduct(code) {
   const product = products[code];
   if (!product) return;
+  trackActivity('selection',code);
   selectedProduct = code;
   checkoutMessage.textContent = '';
   for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) get(id).textContent = product[index];
@@ -176,4 +217,6 @@ get('checkoutForm').addEventListener('submit', async event => {
   }
 });
 
+if (document.visibilityState === 'visible') trackFirstVisit();
+else document.addEventListener('visibilitychange',trackFirstVisit);
 enableCheckout();

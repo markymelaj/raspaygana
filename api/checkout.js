@@ -8,6 +8,7 @@ const { queueNotifications } = require('../lib/notifications');
 
 const missing = res => res.status(404).json({ error: 'not_found' });
 const invalid = res => res.status(400).json({ error: 'invalid_input' });
+const activityProducts = new Set(['single','duo','premium','triple']);
 
 function readBody(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') return null;
@@ -39,6 +40,14 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
           (!config.live && !(await config.store.gate()))) return missing(res);
       const body = readBody(req);
       if (!body) return invalid(res);
+      if (action === 'activity') {
+        if (!config.public) return missing(res);
+        const { session,event,product } = body;
+        if (!id(session) || !((event === 'visit' && product === '') ||
+            (event === 'selection' && activityProducts.has(product)))) return invalid(res);
+        await config.store.recordActivity(session,event,product);
+        return res.status(204).end();
+      }
       if (action === 'create') {
         if (!config.public && !allowed(req.headers['x-ryg-sandbox-key'], config.access)) return missing(res);
         const input = cleanCheckout(body);
