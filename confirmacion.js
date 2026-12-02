@@ -39,7 +39,7 @@ async function prepareShare(item, body, product) {
       const result = await checkout('share',body);
       const link = compactGiftLink(result.token);
       const message = product === 'duo'
-        ? '¡Te envié una tarjeta! Ábrela para leer tu dedicatoria y descubrir tu raspe. '
+        ? '¡Te envié una tarjeta con un raspe! Ábrela para leer tu dedicatoria y participar por $500.000 el 31 de diciembre. '
         : '¡Te envié una tarjeta! Ábrela para leer tu dedicatoria. ';
       whatsapp.href = 'https://wa.me/?text=' + encodeURIComponent(message + link);
       whatsapp.hidden = false;

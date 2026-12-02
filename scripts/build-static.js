@@ -12,7 +12,7 @@ const termsDir = join(root, 'bases');
 const terms = existsSync(termsDir)
   ? readdirSync(termsDir, { withFileTypes: true }).filter(file => file.isFile() && /^[a-z0-9-]+\.html$/.test(file.name))
   : [];
-const canonical = 'https://raspaygana-demo-sistemas-1879s-projects.vercel.app';
+const canonical = 'https://raspayganachile.vercel.app';
 const previewHostname = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL;
 const origin = /^raspaygana-demo-[a-z0-9-]+\.vercel\.app$/.test(previewHostname || '')
   ? 'https://' + previewHostname

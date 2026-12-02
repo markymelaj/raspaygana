@@ -2,7 +2,7 @@
 
 const products = {
   single: ['Tarjeta individual', '$990', 'Una tarjeta digital y tu raspe personal.', 'TU RASPE PERSONAL + TARJETA'],
-  duo: ['Pack Dúo', '$1.490', 'Tu raspe personal y una tarjeta con un segundo raspe.', 'UNA TARJETA · TU RASPE Y EL DE QUIEN LA RECIBE'],
+  duo: ['Pack Dúo', '$1.490', 'Tu raspe personal y una tarjeta con un segundo raspe para que quien la reciba también participe.', 'UNA TARJETA · TU RASPE Y EL DE QUIEN LA RECIBE'],
   premium: ['Premium', '$1.990', 'Una tarjeta digital, tu raspe y los cuatro personajes de la colección.', 'TARJETA + RASPE + COLECCIÓN'],
   triple: ['Tres tarjetas · 3×2', '$1.980', 'Tres tarjetas independientes y tres raspes personales para ti.', 'DISEÑO DE TU PRIMERA TARJETA']
 };

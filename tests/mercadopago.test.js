@@ -69,18 +69,21 @@ test('provider reconciliation rejects a live payment, another collector, currenc
 });
 
 test('the production adapter separates preferences and payment references from QA', async () => {
+  const publicOrigin = 'https://raspayganachile.vercel.app';
   const liveUrl = 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=123456-live';
   let resultUrl = liveUrl;
   let payload;
-  const client = createMercadoPago({ token:'placeholder-for-test', origin, collectorId:'9876', live:true,
+  const client = createMercadoPago({ token:'placeholder-for-test', origin:publicOrigin, collectorId:'9876', live:true,
     fetchImpl:async (_url, request) => {
       payload = JSON.parse(request.body);
       return { ok:true, json:async()=>({ id:'123456-live', collector_id:9876, init_point:resultUrl, sandbox_init_point:sandboxUrl }) };
     } });
-  const purchase = { id:order, product_code:'single', total_clp:990, expires_at:expiry, title:'Tarjeta individual' };
+  const purchase = { id:order, product_code:'duo', total_clp:1490, expires_at:expiry, title:'Pack Dúo',receiptPublic:true };
   assert.equal((await client.createPreference(purchase)).url,liveUrl);
   assert.equal(payload.external_reference,`ryg-live-${order}`);
-  assert.equal(payload.items[0].unit_price,990);
+  assert.equal(payload.items[0].unit_price,1490);
+  assert.equal(payload.back_urls.success,publicOrigin+'/confirmacion.html?pedido='+order);
+  assert.equal(payload.notification_url,publicOrigin+'/api/checkout-webhook?source_news=webhooks');
   resultUrl = sandboxUrl;
   await assert.rejects(client.createPreference(purchase), /production preference/);
 
@@ -99,6 +102,7 @@ test('production returns to the same approved host used to start payment', () =>
     RYG_CHECKOUT_DATABASE_URL:'postgresql://ryg_checkout_runtime:fixture@ep-fixture.neon.tech/raspaygana?sslmode=require',
     MP_ACCESS_TOKEN:'test-fixture', MP_WEBHOOK_SECRET:'test-fixture', MP_COLLECTOR_ID:'9876' };
   assert.equal(checkoutConfig(env,'raspaygana.cl').origin,'https://raspaygana.cl');
+  assert.equal(checkoutConfig(env,'raspayganachile.vercel.app').origin,'https://raspayganachile.vercel.app');
   assert.equal(checkoutConfig(env,'raspaygana-demo-sistemas-1879s-projects.vercel.app').origin,
     'https://raspaygana-demo-sistemas-1879s-projects.vercel.app');
   assert.equal(checkoutConfig(env,'raspaygana-demo.vercel.app').origin,'https://raspaygana-demo.vercel.app');

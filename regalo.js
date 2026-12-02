@@ -27,7 +27,7 @@ async function loadGift() {
     paintCard(card,gift);
     get('coverCharacter').className = 'character-art ' + character(gift.design);
     get('giftCover').hidden = false;
-    status.textContent = gift.duo ? 'Tu tarjeta trae una dedicatoria y un raspe.' : 'Alguien especial pensó en ti.';
+    status.textContent = gift.duo ? 'Tu tarjeta trae un raspe para participar por $500.000 el 31 de diciembre.' : 'Alguien especial pensó en ti.';
     get('openGift').addEventListener('click',() => {
       get('giftCover').hidden = true;
       get('giftContent').hidden = false;
