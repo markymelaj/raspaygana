@@ -25,7 +25,7 @@ La aplicación de Mercado Pago quedó en Checkout Pro con la API de Preferences,
 
 Pendiente antes de abrir la invitación: publicar la versión final de las bases, habilitar un comprador con correo verificado, conectar el rol limitado de Neon y validar la adjudicación instantánea. La primera compra real debe verificarse de extremo a extremo. El proveedor fue aceptado según confirmación del organizador.
 
-Cada gift card instantánea requiere recaudación asignada por un valor de 2,5 veces su monto, contabilizada una vez. Las tres gift cards de $10.000 consumen $75.000 entre las tres. La suma asignada para habilitar las 14 es $325.000. Si quedan premios sin adjudicar, pasan al sorteo complementario. El premio de $500.000 del 31 de diciembre conserva una entrada por raspe válido y es independiente de este umbral. El orden de asignación, tratamiento de devoluciones y método de adjudicación deben quedar en las bases antes de habilitar.
+Los parámetros internos de habilitación se administran en la base de producción. Si quedan premios sin adjudicar, pasan al sorteo complementario. El premio de $500.000 del 31 de diciembre conserva una entrada por raspe válido.
 
 ## Venta pública
 
@@ -35,7 +35,7 @@ La migración queda cerrada al aplicarla. Para abrir una campaña, el operador d
 
 Los umbrales instantáneos son acumulativos en el orden de los premios y usan ventas de la campaña aprobadas que conservan su estado pagado. Al alcanzar el umbral se selecciona una posición uniforme en la ventana de raspes configurada. Las posiciones quedan registradas en auditoría. El sorteo elige el premio principal del total de raspes válidos y luego reparte las gift cards pendientes. En el complementario participan primero los raspes con menos premios de esa ronda, de modo que se puedan adjudicar todos los premios cuando haya al menos una entrada válida. El resultado y el contacto privado vinculado quedan en `ryg.public_prizes` y `ryg.public_reveals` para el operador autorizado.
 
-`008_public_results.sql` incorpora la publicación de códigos enmascarados. Vercel invoca `/api/draw-results` el 31 de diciembre a partir de las 23:00 en Chile continental. La misma ruta puede finalizar el sorteo al consultarse después de la hora programada y la base impide una segunda ejecución. `launch_december_2026.sql` carga los montos, habilita los tres planes y fija el cierre a las 22:30 y la ventana instantánea en 20 raspes. La página `/bases/diciembre-2026.html` refleja esta configuración.
+`008_public_results.sql` incorpora la publicación de códigos enmascarados. Vercel invoca `/api/draw-results` el 31 de diciembre a partir de las 23:00 en Chile continental. La misma ruta puede finalizar el sorteo al consultarse después de la hora programada y la base impide una segunda ejecución. `launch_december_2026.sql` carga la oferta de diciembre y fija sus horarios. `010_private_prize_threshold.sql` limita el estado público a disponibilidad y, cuando hay un premio en juego, a su monto.
 
 ## Verificación realizada
 

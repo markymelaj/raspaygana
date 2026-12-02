@@ -44,11 +44,13 @@ async function enableCheckout() {
 }
 
 function showPrizeStatus(instant) {
-  if (!Number.isSafeInteger(instant?.amount) || !Number.isSafeInteger(instant.remaining)) return;
+  if (!instant) return;
   const status = get('instantStatus');
-  status.textContent = instant.remaining > 0
-    ? `Próximo premio: ${currency.format(instant.amount)}. Faltan ${currency.format(instant.remaining)} para activarlo.`
-    : `En juego: gift card de ${currency.format(instant.amount)}.`;
+  if (instant.state === 'available' && Number.isSafeInteger(instant.amount)) {
+    status.textContent = `En juego: gift card de ${currency.format(instant.amount)}.`;
+  } else if (instant.state === 'pending') {
+    status.textContent = 'Por ahora no hay premios instantáneos activos.';
+  } else return;
   status.hidden = false;
 }
 
