@@ -180,6 +180,16 @@ img { max-width: 100%; display: block; }
 .button[hidden], .custom-card[hidden] { display: none; }
 .checkout-actions .button:disabled { opacity: .65; cursor: wait; }
 .confirm-details { margin: 0 auto 1rem; max-width: 45ch; color: var(--muted); }
+.receipt-actions { margin-block: 1rem; }
+.receipt-actions label { display: block; margin-top: .75rem; }
+.receipt-actions input, .gift-contact input { display: block; width: 100%; margin: .35rem 0 .75rem; padding: .6rem; font: inherit; }
+.receipt-actions [hidden], .premium-collection[hidden], .gift-contact[hidden] { display: none; }
+.premium-collection { margin: 1.5rem 0; }
+#premiumCharacters { display: grid; grid-template-columns: repeat(auto-fit,minmax(135px,1fr)); gap: .6rem; }
+#premiumCharacters article { border: 1px solid var(--line); border-radius: .7rem; padding: .75rem; }
+#premiumCharacters span { font-size: 1.8rem; }
+.gift-contact { text-align: start; margin: 1rem auto; max-width: 30rem; }
+.gift-contact p { margin-bottom: .5rem; }
 
 .invitation { padding-block: clamp(3rem, 9vw, 8rem); }
 .invite-box { width: min(100%,720px); margin-inline: auto; text-align: center; }

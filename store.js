@@ -26,23 +26,27 @@ async function enableCheckout() {
       history.replaceState(history.state, '', location.pathname + location.search);
       sessionStorage.setItem('ryg-sandbox-access', access);
     } else access = sessionStorage.getItem('ryg-sandbox-access');
-    if (!access) return;
-    const response = await fetch('/api/checkout?action=config', { headers: { 'X-RYG-Sandbox-Key': access }, cache: 'no-store' });
+    const response = await fetch('/api/checkout?action=config', {
+      headers:access ? { 'X-RYG-Sandbox-Key':access } : {}, cache:'no-store'
+    });
     checkoutOffer = response.ok ? await response.json() : null;
     updateCheckout();
   } catch { checkoutButton.hidden = true; }
 }
 
 function updateCheckout() {
-  const visible = checkoutOffer?.available && (!checkoutOffer.product || checkoutOffer.product === selectedProduct);
+  const price = checkoutOffer?.products?.[selectedProduct];
+  const visible = checkoutOffer?.available && (checkoutOffer.products ? Number.isSafeInteger(price) :
+    !checkoutOffer.product || checkoutOffer.product === selectedProduct);
   checkoutButton.hidden = !visible;
   const hasTerms = visible && /^\/bases\/[a-z0-9-]+\.html$/.test(checkoutOffer.terms || '');
   get('checkoutTerms').hidden = !hasTerms;
   get('checkoutAccept').required = !!hasTerms;
-  get('checkoutEmail').required = !!hasTerms;
-  get('contactHelp').textContent = hasTerms ? 'Usa tu correo verificado para registrar la compra y la participación.' :
+  get('checkoutEmail').required = !!hasTerms && !checkoutOffer.products;
+  get('contactHelp').textContent = get('checkoutEmail').required ? 'Usa tu correo verificado para registrar la compra y la participación.' :
     'Ingresa al menos un correo o teléfono para recibir avisos sobre tu compra y premios.';
   if (hasTerms) get('checkoutTermsLink').href = checkoutOffer.terms;
+  if (Number.isSafeInteger(price)) get('previewPrice').textContent = Intl.NumberFormat('es-CL', { style:'currency', currency:'CLP' }).format(price);
 }
 
 function updateCard() {
@@ -59,11 +63,11 @@ for (const button of document.querySelectorAll('[data-product]')) {
     const product = products[button.dataset.product];
     if (!product) return;
     selectedProduct = button.dataset.product;
-    updateCheckout();
     checkoutMessage.textContent = '';
     for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) {
       get(id).textContent = product[index];
     }
+    updateCheckout();
     updateCard();
     get('preview').showModal();
   });
@@ -104,12 +108,16 @@ get('checkoutForm').addEventListener('submit', async event => {
   checkoutMessage.textContent = 'Estamos preparando tu pago.';
   try {
     const response = await fetch('/api/checkout?action=create', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RYG-Sandbox-Key': access },
+      method:'POST', headers:{ 'Content-Type':'application/json', ...(access ? { 'X-RYG-Sandbox-Key':access } : {}) },
       body: JSON.stringify({ ...order, key: attempt.key }), cache: 'no-store'
     });
     if (!response.ok) throw Error(response.status === 409 ? 'No se pudo reabrir este pedido. Revisa si hay un pago pendiente.' : 'No pudimos iniciar el pago. Intenta nuevamente.');
     const result = await response.json();
-    sessionStorage.setItem('ryg-receipt', JSON.stringify({ order: result.order, key: attempt.key }));
+    const receipt = JSON.stringify({ order:result.order, key:attempt.key });
+    sessionStorage.setItem('ryg-receipt',receipt);
+    if (checkoutOffer?.products) {
+      try { localStorage.setItem(`ryg-receipt:${result.order}`,receipt); } catch { /* Keep the current tab's receipt. */ }
+    }
     location.assign(result.url);
   } catch (error) {
     checkoutMessage.textContent = error.message || 'No pudimos iniciar el pago.';

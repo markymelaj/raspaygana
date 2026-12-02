@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Alguien te envió una tarjeta de Raspa y Gana.">
+  <title>Tu tarjeta · Raspa y Gana</title>
+  <link rel="stylesheet" href="/coleccion.css?v=827">
+  <script src="/regalo.js?v=827" defer></script>
+</head>
+<body>
+  <main class="shell invitation">
+    <section class="invite-box" aria-labelledby="giftTitle">
+      <h1 id="giftTitle">Una tarjeta para ti</h1>
+      <p id="giftStatus" class="intro" role="status">Abriendo la tarjeta…</p>
+      <div id="giftCard" class="custom-card" hidden>
+        <span class="custom-star" aria-hidden="true">✶</span>
+        <h2 id="giftGreeting"></h2>
+        <p id="giftRecipient"></p>
+        <p id="giftMessage"></p>
+        <small id="giftSender"></small>
+      </div>
+      <form id="giftScratchForm" class="gift-contact" hidden>
+        <p id="giftContactHelp">Ingresa un correo o un teléfono para registrar tu participación y poder avisarte.</p>
+        <label for="giftEmail">Correo electrónico</label>
+        <input id="giftEmail" type="email" autocomplete="email" maxlength="254">
+        <label for="giftPhone">Teléfono chileno</label>
+        <input id="giftPhone" type="tel" autocomplete="tel" maxlength="20" placeholder="+56 9 1234 5678">
+        <button id="giftScratchButton" class="button button-dark" type="submit">Abrir mi raspe</button>
+        <p id="giftResult" role="status"></p>
+      </form>
+      <a class="button button-outline" href="/">Ver las tarjetas</a>
+    </section>
+  </main>
+</body>
+</html>

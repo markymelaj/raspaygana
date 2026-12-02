@@ -105,7 +105,7 @@ test('production returns to the same approved host used to start payment', () =>
   for (const host of ['raspaygana.cl.example.invalid', 'raspaygana.cl:80', 'raspaygana-demo-untrusted.vercel.app', undefined]) {
     assert.equal(checkoutConfig(env,host),null);
   }
-  assert.equal(checkoutConfig({ ...env, RYG_MP_FIRST_PURCHASE:'0' },'raspaygana.cl'),null);
+  assert.equal(checkoutConfig({ ...env, RYG_MP_FIRST_PURCHASE:'0' },'raspaygana.cl').public,true);
 });
 
 test('a signed notification verifies Chilean seller credentials while sales are closed', async () => {

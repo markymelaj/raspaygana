@@ -1,11 +1,16 @@
 'use strict';
 
-const { cleanCheckout, id, checkoutKey } = require('../lib/checkout-input');
+const { cleanCheckout, cleanContact, id, checkoutKey } = require('../lib/checkout-input');
 const { loadCheckoutConfig, allowed, protect } = require('../lib/checkout-config');
 const { confirmPayment, paymentId, checkoutUrl } = require('../lib/mercadopago');
 
 const missing = res => res.status(404).json({ error: 'not_found' });
 const invalid = res => res.status(400).json({ error: 'invalid_input' });
+const premiumCharacters = [
+  { symbol:'✶', name:'Estela', message:'Que esta noche encuentres una luz en los pequeños detalles.' },
+  { symbol:'❄', name:'Copito', message:'Un abrazo que abriga, incluso cuando estamos lejos.' },
+  { symbol:'☾', name:'Lunita', message:'Que el próximo año te sorprenda con algo bonito.' }
+];
 
 function readBody(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') return null;
@@ -24,10 +29,11 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
     try {
       const config = load(req);
       if (action === 'config' && req.method === 'GET') {
-        if (!config || !allowed(req.headers['x-ryg-sandbox-key'], config.access)) return res.status(200).json({ available:false });
+        if (!config || (!config.public && !allowed(req.headers['x-ryg-sandbox-key'], config.access))) return res.status(200).json({ available:false });
         if (config.live) {
           const offer = await config.store.offer();
-          return res.status(200).json(offer ? { available:true, product:'single', terms:offer.terms, version:offer.terms_version } : { available:false });
+          return res.status(200).json(offer ? { available:true, terms:offer.terms, version:offer.terms_version,
+            ...(config.public ? { products:offer.products } : { product:'single' }) } : { available:false });
         }
         const available = await config.store.gate();
         return res.status(200).json({ available });
@@ -37,7 +43,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
       const body = readBody(req);
       if (!body) return invalid(res);
       if (action === 'create') {
-        if (!allowed(req.headers['x-ryg-sandbox-key'], config.access)) return missing(res);
+        if (!config.public && !allowed(req.headers['x-ryg-sandbox-key'], config.access)) return missing(res);
         const input = cleanCheckout(body);
         if (!input) return invalid(res);
         if (config.live && (body.accepted !== true || typeof body.termsVersion !== 'string' ||
@@ -52,7 +58,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         }
         const claimed = await config.store.claimPreference(order.id);
         if (!claimed) return res.status(409).json({ error: 'preparing_payment' });
-        const preference = await config.mp.createPreference(claimed);
+        const preference = await config.mp.createPreference({ ...claimed, receiptPublic:config.public === true });
         await config.store.savePreference(order.id, preference);
         return res.status(200).json({ order: order.id, url: preference.url });
       }
@@ -67,8 +73,22 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
           await config.store.settle(payment);
           order = await config.store.get(body.order, body.key);
         }
-        return res.status(200).json({ state: order.state, total: order.total_clp, scratches: order.issued_scratches,
-          ...(config.live && order.state === 'paid' ? { card:order.card, entry:order.entry } : {}) });
+        return res.status(200).json({ state:order.state, total:order.total_clp, scratches:order.issued_scratches,
+          ...(config.live && order.state === 'paid' ? { card:order.card, entry:order.entry,
+            ...(order.receipt_public ? { public:true, product:order.product_code,
+              ...(order.product_code === 'premium' ? { characters:premiumCharacters } : {}) } : {}) } : {}) });
+      }
+      if (config.public && ['share','scratch'].includes(action)) {
+        if (!id(body.order) || !checkoutKey(body.key)) return invalid(res);
+        const result = await config.store[action](body.order,body.key);
+        return result ? res.status(200).json(action === 'share' ? { token:result } : result) : missing(res);
+      }
+      if (config.public && ['gift','scratch-gift'].includes(action)) {
+        if (!checkoutKey(body.token)) return invalid(res);
+        const contact = action === 'scratch-gift' ? cleanContact(body) : null;
+        if (action === 'scratch-gift' && !contact) return invalid(res);
+        const result = contact ? await config.store.scratchGift(body.token,contact) : await config.store.gift(body.token);
+        return result ? res.status(200).json(result) : missing(res);
       }
       return missing(res);
     } catch (error) {

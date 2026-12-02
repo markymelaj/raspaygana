@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Estado de tu pago · Raspa y Gana</title>
-  <link rel="stylesheet" href="/coleccion.css?v=826">
-  <script src="/confirmacion.js?v=826" defer></script>
+  <link rel="stylesheet" href="/coleccion.css?v=827">
+  <script src="/confirmacion.js?v=827" defer></script>
 </head>
 <body>
   <main class="shell invitation">
@@ -21,6 +21,18 @@
         <small id="purchasedSender"></small>
       </div>
       <p id="drawEntry" hidden></p>
+      <div class="receipt-actions" id="receiptActions" hidden>
+        <button id="scratchButton" class="button button-dark" type="button">Abrir mi raspe</button>
+        <button id="shareButton" class="button button-outline" type="button">Preparar enlace de regalo</button>
+        <a id="shareWhatsApp" class="button button-outline" target="_blank" rel="noopener noreferrer" hidden>Enviar por WhatsApp</a>
+        <label for="giftLink" id="giftLinkLabel" hidden>Enlace de la tarjeta</label>
+        <input id="giftLink" readonly hidden>
+        <p id="receiptFeedback" role="status"></p>
+      </div>
+      <section id="premiumCollection" class="premium-collection" hidden aria-labelledby="premiumTitle">
+        <h2 id="premiumTitle">Tu colección Premium</h2>
+        <div id="premiumCharacters"></div>
+      </section>
       <button id="paymentRetry" class="button button-dark" type="button" hidden>Volver a comprobar</button>
       <a class="button button-outline" href="/">Volver a la tienda</a>
     </section>
