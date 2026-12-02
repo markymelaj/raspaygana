@@ -24,19 +24,9 @@ for (const button of document.querySelectorAll('[data-product]')) {
     for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) {
       get(id).textContent = product[index];
     }
-    get('sampleReveal').textContent = 'Abrir raspe de muestra';
-    get('sampleReveal').setAttribute('aria-expanded', 'false');
-    get('sampleMessage').hidden = true;
     updateCard();
     get('preview').showModal();
   });
 }
 
 for (const id of ['design', 'recipient', 'dedication', 'sender']) get(id).addEventListener('input', updateCard);
-
-get('sampleReveal').addEventListener('click', event => {
-  if (!get('sampleMessage').hidden) return;
-  event.currentTarget.setAttribute('aria-expanded', 'true');
-  event.currentTarget.textContent = 'Raspe abierto';
-  get('sampleMessage').hidden = false;
-});
