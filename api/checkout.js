@@ -1,7 +1,7 @@
 'use strict';
 
 const { cleanCheckout, id, checkoutKey } = require('../lib/checkout-input');
-const { checkoutConfig, allowed, protect } = require('../lib/checkout-config');
+const { loadCheckoutConfig, allowed, protect } = require('../lib/checkout-config');
 const { confirmPayment, paymentId, checkoutUrl } = require('../lib/mercadopago');
 
 const missing = res => res.status(404).json({ error: 'not_found' });
@@ -17,12 +17,12 @@ function readBody(req) {
   } catch { return null; }
 }
 
-function createCheckoutHandler(load = checkoutConfig) {
+function createCheckoutHandler(load = loadCheckoutConfig) {
   return async function checkout(req, res) {
     protect(res);
     const action = req.query?.action;
     try {
-      const config = load();
+      const config = load(req);
       if (action === 'config' && req.method === 'GET') {
         if (!config || !allowed(req.headers['x-ryg-sandbox-key'], config.access)) return res.status(200).json({ available:false });
         if (config.live) {

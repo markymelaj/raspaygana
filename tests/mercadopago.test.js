@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { createHmac } = require('node:crypto');
 const { cleanCheckout } = require('../lib/checkout-input');
 const { createMercadoPago, confirmPayment, signedPaymentId } = require('../lib/mercadopago');
-const { sandboxConfig } = require('../lib/checkout-config');
+const { sandboxConfig, checkoutConfig } = require('../lib/checkout-config');
 const { createCheckoutHandler } = require('../api/checkout');
 
 const order = '6ba7b810-9dad-41d1-80b4-00c04fd430c8';
@@ -91,6 +91,20 @@ test('the production adapter separates preferences and payment references from Q
   assert.equal(confirmPayment({ ...live, live_mode:false },'4321','9876',true),null);
   assert.equal(confirmPayment({ ...live, collector_id:42 },'4321','9876',true),null);
   assert.equal(confirmPayment({ ...live, date_approved:null },'4321','9876',true),null);
+});
+
+test('production returns to the same approved host used to start payment', () => {
+  const env = { VERCEL_ENV:'production', RYG_MP_FIRST_PURCHASE:'1', RYG_MP_FIRST_ACCESS:access,
+    RYG_CHECKOUT_DATABASE_URL:'postgresql://ryg_checkout_runtime:fixture@ep-fixture.neon.tech/raspaygana?sslmode=require',
+    MP_ACCESS_TOKEN:'test-fixture', MP_WEBHOOK_SECRET:'test-fixture', MP_COLLECTOR_ID:'9876' };
+  assert.equal(checkoutConfig(env,'raspaygana.cl').origin,'https://raspaygana.cl');
+  assert.equal(checkoutConfig(env,'raspaygana-demo-sistemas-1879s-projects.vercel.app').origin,
+    'https://raspaygana-demo-sistemas-1879s-projects.vercel.app');
+  assert.equal(checkoutConfig(env,'raspaygana-demo.vercel.app').origin,'https://raspaygana-demo.vercel.app');
+  for (const host of ['raspaygana.cl.example.invalid', 'raspaygana.cl:80', 'raspaygana-demo-untrusted.vercel.app', undefined]) {
+    assert.equal(checkoutConfig(env,host),null);
+  }
+  assert.equal(checkoutConfig({ ...env, RYG_MP_FIRST_PURCHASE:'0' },'raspaygana.cl'),null);
 });
 
 test('checkout API rejects missing contact, foreign origin and a mismatched return payment', async () => {
