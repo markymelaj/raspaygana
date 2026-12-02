@@ -40,6 +40,8 @@ function updateCheckout() {
   get('checkoutTerms').hidden = !hasTerms;
   get('checkoutAccept').required = !!hasTerms;
   get('checkoutEmail').required = !!hasTerms;
+  get('contactHelp').textContent = hasTerms ? 'Usa tu correo verificado para registrar la compra y la participación.' :
+    'Ingresa al menos un correo o teléfono para recibir avisos sobre tu compra y premios.';
   if (hasTerms) get('checkoutTermsLink').href = checkoutOffer.terms;
 }
 
