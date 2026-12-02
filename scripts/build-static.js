@@ -5,7 +5,7 @@ const { join } = require('node:path');
 
 const root = join(__dirname, '..');
 const output = join(root, 'public-build');
-const files = ['index.html', 'invitacion.html', 'invitacion.png', 'marca.svg', 'styles.css', 'store.js', 'admin-client.js'];
+const files = ['index.html', 'invitacion.html', 'invitacion.jpg', 'marca.svg', 'styles.css', 'coleccion.css', 'hero-diciembre.jpg', 'store.js', 'admin-client.js'];
 const canonical = 'https://raspaygana-demo-sistemas-1879s-projects.vercel.app';
 const previewHostname = process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL;
 const origin = /^raspaygana-demo-[a-z0-9-]+\.vercel\.app$/.test(previewHostname || '')
