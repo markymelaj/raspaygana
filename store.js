@@ -17,6 +17,22 @@ let checkoutOffer;
 let promoSource;
 let activitySession;
 const currency = new Intl.NumberFormat('es-CL', { style:'currency', currency:'CLP' });
+const referralPattern = /^[a-z0-9][a-z0-9-]{0,35}-[0-9a-f]{12}$/;
+
+function rememberReferral() {
+  const code = new URLSearchParams(location.search).get('ref');
+  try {
+    if (code && referralPattern.test(code)) {
+      localStorage.setItem('ryg-referral',JSON.stringify({ code,expires:Date.now() + 30 * 24 * 60 * 60 * 1000 }));
+      return code;
+    }
+    const previous = JSON.parse(localStorage.getItem('ryg-referral') || 'null');
+    if (previous && previous.expires > Date.now() && referralPattern.test(previous.code)) return previous.code;
+  } catch { /* This visit still works with storage disabled. */ }
+  return code && referralPattern.test(code) ? code : null;
+}
+
+const referral = rememberReferral();
 
 function trackActivity(event,product='') {
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || typeof crypto.randomUUID !== 'function') return;
@@ -182,6 +198,7 @@ get('checkoutForm').addEventListener('submit', async event => {
   }
   const order = { product: selectedProduct, email, phone, design: get('design').value,
     recipient: get('recipient').value, sender: get('sender').value, message: get('dedication').value,
+    ...(referral ? { referral } : {}),
     ...(checkoutOffer?.version ? { termsVersion:checkoutOffer.version, accepted:get('checkoutAccept').checked } : {}) };
   if (selectedProduct === 'triple') {
     order.source = promoSource;

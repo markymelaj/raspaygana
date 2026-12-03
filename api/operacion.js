@@ -1,6 +1,6 @@
 'use strict';
 
-const { authorized } = require('../lib/admin-auth');
+const { authorizeOperator } = require('../lib/operator-access');
 const { connect } = require('../lib/neon-db');
 const { protect } = require('../lib/checkout-config');
 const { mailSettings,flushNotifications } = require('../lib/notifications');
@@ -19,7 +19,7 @@ main.campaign-page{max-width:68rem;padding:clamp(1.1rem,4vw,3.2rem) 0}
 .activity-cards dt{font-size:.82rem;font-weight:700}.activity-cards dd{margin:0;font-size:1.5rem;font-weight:800;line-height:1.3}
 .activity-note{font-size:.87rem;color:var(--muted)}.activity-table{min-width:35rem;white-space:nowrap}
 </style></head><body><main class="shell invitation campaign-page">
-<a href="/api/admin">Planificación</a>
+<a href="/api/admin">Planificación</a> · <a href="/api/referidos">Referidos y comisiones</a>
 <h1>Ventas y actividad</h1>
 <p id="operations-status" role="status">Consultando la actividad de la campaña…</p>
 <section aria-labelledby="activityTitle">
@@ -58,11 +58,11 @@ main.campaign-page{max-width:68rem;padding:clamp(1.1rem,4vw,3.2rem) 0}
 <tbody id="awards"></tbody></table></div>
 </main></body></html>`;
 
-function createOperationsHandler({ env=process.env,authorize=authorized,open=connect,flush=flushNotifications }={}) {
+function createOperationsHandler({ env=process.env,authorize=authorizeOperator,open=connect,flush=flushNotifications }={}) {
   return async function operations(req,res) {
     protect(res);
     res.setHeader('X-Frame-Options','DENY');
-    if (!authorize(req.headers.authorization,env.RYG_ADMIN_PASSWORD_HASH)) {
+    if (!await authorize(req.headers.authorization,env)) {
       res.setHeader('WWW-Authenticate','Basic realm="Raspa y Gana Admin", charset="UTF-8"');
       return res.status(401).send('Acceso administrativo requerido.');
     }

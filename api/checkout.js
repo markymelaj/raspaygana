@@ -9,6 +9,7 @@ const { queueNotifications } = require('../lib/notifications');
 const missing = res => res.status(404).json({ error: 'not_found' });
 const invalid = res => res.status(400).json({ error: 'invalid_input' });
 const activityProducts = new Set(['single','duo','premium','triple']);
+const referralCode = /^[a-z0-9][a-z0-9-]{0,35}-[0-9a-f]{12}$/;
 
 function readBody(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') return null;
@@ -52,6 +53,7 @@ function createCheckoutHandler(load = loadCheckoutConfig) {
         if (!config.public && !allowed(req.headers['x-ryg-sandbox-key'], config.access)) return missing(res);
         const input = cleanCheckout(body);
         if (!input || (config.public && !input.email)) return invalid(res);
+        if (config.public && typeof body.referral === 'string' && referralCode.test(body.referral)) input.referral = body.referral;
         if (config.live && (body.accepted !== true || typeof body.termsVersion !== 'string' ||
             !/^[A-Za-z0-9._-]{1,80}$/.test(body.termsVersion))) return invalid(res);
         if (input.product === 'triple') {
