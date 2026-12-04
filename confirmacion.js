@@ -1,4 +1,5 @@
-import { checkout, clp, compactGiftLink, connectScratch, paintCard } from './entrega.js?v=901';
+import { checkout, clp, compactGiftLink, connectScratch, paintCard } from './entrega.js?v=907';
+import { mountSack } from './sacos-juego.js?v=907';
 
 const get = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -38,7 +39,9 @@ async function prepareShare(item, body, product) {
     try {
       const result = await checkout('share',body);
       const link = compactGiftLink(result.token);
-      const message = product === 'duo'
+      const message = product === 'saco'
+        ? '🎁 ¡Te mandé un saco de los Viejitos Pascueros! Ábrelo aquí para descubrir tu postal y tu raspe. '
+        : product === 'duo'
         ? '¡Te envié una tarjeta con un raspe! Ábrela para leer tu dedicatoria y participar por $500.000 el 31 de diciembre. '
         : '¡Te envié una tarjeta! Ábrela para leer tu dedicatoria. ';
       whatsapp.href = 'https://wa.me/?text=' + encodeURIComponent(message + link);
@@ -66,8 +69,9 @@ async function prepareShare(item, body, product) {
 
 function showPaid(result) {
   get('orderLabel').textContent = 'Pago confirmado · ' + clp(result.total);
-  get('paymentTitle').textContent = result.product === 'triple' ? 'Tus tres tarjetas están listas.' : 'Tu tarjeta está lista.';
-  get('paymentStatus').textContent = result.product === 'duo'
+  const isSack = result.product === 'saco';
+  get('paymentTitle').textContent = isSack ? 'Tus dos sacos están listos.' : result.product === 'triple' ? 'Tus tres tarjetas están listas.' : 'Tu tarjeta está lista.';
+  get('paymentStatus').textContent = isSack ? 'Abre el tuyo y manda el segundo por WhatsApp.' : result.product === 'duo'
     ? 'Raspa tu sorpresa y envía la tarjeta. Quien la recibe tiene su propio raspe.'
     : 'Tu regalo está listo para compartir.';
   const cards = get('receiptCards');
@@ -84,7 +88,8 @@ function showPaid(result) {
       item.querySelector('[data-entry-code]').textContent = 'Código para resultados: ' + card.entry.slice(0,8) + '-' + card.entry.slice(-4);
       const panel = item.querySelector('[data-scratch]');
       panel.hidden = false;
-      connectScratch(panel,() => checkout('scratch',body),card);
+      if (isSack) item.querySelector('[data-whatsapp]').firstChild.textContent = 'Enviar el segundo saco por WhatsApp ';
+      connectScratch(panel,() => checkout('scratch',body),card,null,isSack ? mountSack(panel) : null);
     }
     void prepareShare(item,body,result.product);
   }

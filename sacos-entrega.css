@@ -1,0 +1,17 @@
+.sack-panel { background: radial-gradient(ellipse at top left,#fff6df,#fae7d3); border-color: #e6c09a; }
+.sack-panel h2 { font-family: Georgia,serif; font-size: clamp(1.35rem,3.5vw,1.85rem); }
+.sack-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .42rem; margin: .7rem 0 .85rem; }
+.sack-choices button { display: grid; gap: .28rem; align-content: start; min-width: 0; border: 1px solid #c78976; border-radius: .62rem; overflow: hidden; padding: .14rem .15rem .45rem; background: #6a2941; color: #fff1d8; font: 700 clamp(.65rem,2.25vw,.82rem)/1.2 system-ui,sans-serif; cursor: pointer; }
+.sack-choices button[aria-pressed="true"] { background: #f2c57d; color: #381728; outline: 2px solid #874534; outline-offset: 1px; }
+.sack-portrait { display: block; border-radius: .4rem; width: 100%; aspect-ratio: 1.03; background: url('/sacos-personajes.jpg') 50% 47%/300% auto no-repeat; }
+.sack-portrait[data-look="0"] { background-position-x: 0%; }
+.sack-portrait[data-look="2"] { background-position-x: 100%; }
+.sack-postal { display: grid; grid-template-columns: minmax(72px,.6fr) 1fr; align-items: center; gap: .65rem; padding: .55rem; margin-top: .6rem; border-radius: .7rem; background: #67273e; color: #fff3df; animation: sack-open .4s ease-out both; }
+.sack-postal h3 { margin: 0 0 .18rem; font-size: .75rem; color: #ffdfa5; }
+.sack-postal strong { display: block; font: italic clamp(1rem,3vw,1.35rem)/1.1 Georgia,serif; }
+.sack-postal p { font-size: .77rem; margin: .2rem 0; }
+.sack-postal p:empty { display: none; }
+.sack-postal .button { background: #ffdfa0; border-color: #ecc18a; color: #431b2b; min-height: 40px; margin-top: .3rem; padding: .25rem .55rem; font-size: .74rem; }
+.sack-cover .character-art.sack-cover-art { aspect-ratio: 1; min-height: 0; width: 100%; background: url('/sacos-personajes.jpg') 50% 47%/300% auto no-repeat; }
+@keyframes sack-open { from { opacity: .3; transform: scale(.97) translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sack-postal { animation: none; } }

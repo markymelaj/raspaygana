@@ -58,12 +58,13 @@ function scratchMessage(result) {
   return result.entry ? 'El período para raspar terminó. Puedes consultar los resultados del sorteo.' : 'El período de participación terminó.';
 }
 
-export function connectScratch(panel, request, initial, form) {
+export function connectScratch(panel, request, initial, form, sack) {
   const canvas = panel.querySelector('canvas');
   const surface = canvas.parentElement;
   const action = panel.querySelector('.scratch-reveal');
   const resultLine = panel.querySelector('.scratch-result');
-  const context = canvas.getContext('2d');
+  const context = sack ? null : canvas.getContext('2d');
+  if (sack) surface.hidden = true;
   let last;
   let distance = 0;
   let busy = false;
@@ -93,10 +94,11 @@ export function connectScratch(panel, request, initial, form) {
   function show(result) {
     const retry = result.state === 'waiting';
     done = !retry && result.state !== 'claimed';
-    surface.hidden = result.state !== 'claimed';
+    surface.hidden = Boolean(sack) || result.state !== 'claimed';
     action.hidden = done;
     if (retry) action.textContent = 'Comprobar si ya puedo raspar';
     resultLine.textContent = scratchMessage(result);
+    sack?.show(result);
   }
 
   async function reveal() {
@@ -104,7 +106,8 @@ export function connectScratch(panel, request, initial, form) {
     busy = true;
     action.disabled = true;
     const label = action.textContent;
-    action.textContent = 'Comprobando tu raspe…';
+    action.textContent = sack && label.startsWith('Abrir') ? 'Abriendo tu saco…' : 'Comprobando tu raspe…';
+    sack?.busy(true);
     try {
       const result = await request();
       action.textContent = label;
@@ -115,6 +118,7 @@ export function connectScratch(panel, request, initial, form) {
       paintCover();
     } finally {
       action.disabled = false;
+      sack?.busy(false);
       busy = false;
       distance = 0;
       last = null;

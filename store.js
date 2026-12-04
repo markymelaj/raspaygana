@@ -1,6 +1,7 @@
 'use strict';
 
 const products = {
+  saco: ['Sacos de los Viejitos Pascueros', '$1.000', 'Abre tu saco y envía el otro por WhatsApp para que alguien más pueda jugar.', 'DOS SACOS · UNA TARJETA PERSONALIZADA'],
   single: ['Tarjeta individual', '$990', 'Una tarjeta digital y tu raspe personal.', 'TU RASPE PERSONAL + TARJETA'],
   duo: ['Pack Dúo', '$1.490', 'Tu raspe personal y una tarjeta con un segundo raspe para que quien la reciba también participe.', 'UNA TARJETA · TU RASPE Y EL DE QUIEN LA RECIBE'],
   premium: ['Premium', '$1.990', 'Una tarjeta digital, tu raspe y los cuatro personajes de la colección.', 'TARJETA + RASPE + COLECCIÓN'],
@@ -94,7 +95,7 @@ async function enableCheckout() {
     if (query.get('oferta') === '3x2' && checkoutOffer?.products?.triple === 1980) {
       try { promoSource = JSON.parse(sessionStorage.getItem('ryg-triple-source') || 'null'); } catch { /* Normal catalogue. */ }
       if (promoSource?.order && /^[a-f0-9]{64}$/.test(promoSource.key || '')) openProduct('triple');
-    } else if (query.get('regalar') === 'duo') openProduct('duo');
+    } else if (['duo','saco'].includes(query.get('regalar'))) openProduct(query.get('regalar'));
     updateCheckout();
   } catch { checkoutButton.hidden = true; }
 }

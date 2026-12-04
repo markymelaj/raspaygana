@@ -8,7 +8,7 @@ const { queueNotifications } = require('../lib/notifications');
 
 const missing = res => res.status(404).json({ error: 'not_found' });
 const invalid = res => res.status(400).json({ error: 'invalid_input' });
-const activityProducts = new Set(['single','duo','premium','triple']);
+const activityProducts = new Set(['single','duo','premium','triple','saco']);
 const referralCode = /^[a-z0-9][a-z0-9-]{0,35}-[0-9a-f]{12}$/;
 
 function readBody(req) {

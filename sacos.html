@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>El saco de los Viejitos Pascueros · Raspa y Gana</title>
+  <meta name="description" content="Por $1.000, abre un saco y envía el otro por WhatsApp. Cada saco incluye una postal navideña y un raspe.">
+  <meta property="og:title" content="Abre un saco. Regala el otro. · Raspa y Gana">
+  <meta property="og:description" content="Dos sacos por $1.000. Elige a tu Viejito Pascuero y envía el segundo por WhatsApp.">
+  <meta property="og:image" content="https://raspayganachile.vercel.app/sacos-hero.jpg">
+  <link rel="icon" href="/marca.svg">
+  <link rel="stylesheet" href="/sacos.css?v=907">
+  <script type="module" src="/sacos.js?v=907"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a href="/" class="wordmark"><span class="brand-star" aria-hidden="true">✳</span><span>raspa<br>y gana<span class="brand-dot">.</span></span></a>
+      <nav aria-label="Principal"><a href="#jugar">La jugada</a><a href="#premios">Premios</a></nav>
+      <a class="preview-label" href="/#coleccion">Ver tarjetas</a>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="shell hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">EL SACO DE LOS VIEJITOS PASCUEROS</p>
+        <h1 id="hero-title">Abre un saco.<br><em>Regala el otro.</em></h1>
+        <p class="lead">Elige a tu Viejito Pascuero, abre su saco y descubre tu postal. Con la compra de $1.000, abres uno y envías el otro por WhatsApp. Cada saco incluye un raspe.</p>
+        <div class="hero-actions">
+          <a class="button gold" data-checkout href="/?regalar=saco#coleccion">Comprar dos sacos · $1.000 <span aria-hidden="true">↗</span></a>
+          <a class="button outline" href="#jugar">Probar gratis</a>
+        </div>
+      </div>
+      <figure class="hero-image">
+        <img src="/sacos-hero.jpg" fetchpriority="high" width="1440" height="960" alt="Tres Viejitos Pascueros de fieltro con sus regalos, bajo una noche estrellada en Chile">
+      </figure>
+    </section>
+
+    <div class="shell">
+      <section class="games" id="jugar" aria-labelledby="gameTitle">
+        <div class="game-header">
+          <div><p class="eyebrow">TU PRIMER SACO</p><h2 id="gameTitle">¿Quién trae tu sorpresa?</h2></div>
+          <p id="gameDescription">Hay una postal distinta en cada saco. Elige al Viejito que más te guste.</p>
+        </div>
+        <div class="characters" role="group" aria-label="Elige un Viejito Pascuero">
+          <button class="character beach" type="button" data-character="0" aria-pressed="false">
+            <span class="portrait" data-look="0" aria-hidden="true"></span>
+            <span class="character-name">El de la Playa</span>
+          </button>
+          <button class="character mountain" type="button" data-character="1" aria-pressed="true">
+            <span class="portrait" data-look="1" aria-hidden="true"></span>
+            <span class="character-name">El de la Cordillera</span>
+          </button>
+          <button class="character forest" type="button" data-character="2" aria-pressed="false">
+            <span class="portrait" data-look="2" aria-hidden="true"></span>
+            <span class="character-name">El del Sur</span>
+          </button>
+        </div>
+        <div class="reveal">
+          <p id="modeText">La jugada gratis incluye una postal</p>
+          <button class="button burgundy" type="button" id="openSack">Abrir mi saco <span aria-hidden="true">✦</span></button>
+        </div>
+        <p class="visually-hidden" id="gameStatus" role="status"></p>
+        <section class="prize-view" id="prizeView" hidden aria-labelledby="prizeTitle">
+          <div class="postcard" id="postcard">
+            <div id="resultImage" class="portrait" data-look="1" role="img" aria-label="El Viejito de la Cordillera"></div>
+            <div class="postcard-copy">
+              <span>RASPA Y GANA · NAVIDAD</span>
+              <strong id="cardMessage"></strong>
+              <p id="cardGreeting"></p>
+            </div>
+          </div>
+          <div class="prize-details">
+            <p class="eyebrow">¡SORPRESA!</p>
+            <h3 tabindex="-1" id="prizeTitle">Tu postal está lista.</h3>
+            <p id="prizeDescription"></p>
+            <div class="result-actions">
+              <button class="button burgundy" type="button" id="saveCard">Guardar mi postal</button>
+              <a class="button outline-light" data-checkout href="/?regalar=saco#coleccion">Regalar un saco · $1.000</a>
+            </div>
+            <p id="saveStatus" role="status"></p>
+          </div>
+        </section>
+      </section>
+
+      <section class="campaign" id="premios" aria-label="Premios de la campaña">
+        <article><span class="campaign-kicker">Premios instantáneos</span><h2>Gift cards<br><em>de hasta $50.000</em></h2><p><span id="sackInstant">Consulta el estado de los premios disponibles.</span></p></article>
+        <article><span class="campaign-kicker">31 de diciembre</span><h2>Sorteo de<br><em>$500.000</em></h2><p>Cada raspe válido tiene su propia participación, incluido el de quien recibe el segundo saco.</p></article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell footer"><a href="/">Raspa y Gana</a><a href="/bases/diciembre-2026.html">Bases de la campaña</a></footer>
+</body>
+</html>

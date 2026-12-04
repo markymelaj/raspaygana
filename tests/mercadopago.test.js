@@ -90,6 +90,11 @@ test('the production adapter separates preferences and payment references from Q
   const live = { ...approved, external_reference:`ryg-live-${order}`, live_mode:true, transaction_amount:990,
     date_approved:'2026-12-02T11:59:50.000Z' };
   assert.equal(confirmPayment(live,'4321','9876',true).amount,990);
+  const withNet = net => confirmPayment({ ...live,transaction_details:{ net_received_amount:net } },'4321','9876',true).netReceived;
+  assert.equal(withNet(951.4),951);
+  assert.equal(withNet(-1),undefined);
+  assert.equal(withNet(991),undefined);
+  assert.equal(withNet(null),undefined);
   assert.equal(confirmPayment(live,'4321','9876'),null);
   assert.equal(confirmPayment(approved,'4321','9876',true),null);
   assert.equal(confirmPayment({ ...live, live_mode:false },'4321','9876',true),null);
