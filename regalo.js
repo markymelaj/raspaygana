@@ -34,7 +34,7 @@ async function loadGift() {
       get('openGift').firstChild.textContent = 'Abrir mi regalo ';
       const next = get('createGift');
       next.querySelector('p').textContent = 'Abre un saco y envía el segundo por WhatsApp. Los dos por $1.000.';
-      next.querySelector('a').href = '/sacos.html';
+      next.querySelector('a').href = '/#jugar';
       next.querySelector('a').firstChild.textContent = 'Conoce a los Viejitos ';
     }
     status.textContent = gift.saco ? '¡Un Viejito Pascuero trae tu dedicatoria, tu postal y un raspe!' : gift.duo ? 'Tu tarjeta trae un raspe para participar por $500.000 el 31 de diciembre.' : 'Alguien especial pensó en ti.';

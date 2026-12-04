@@ -97,7 +97,10 @@ async function enableCheckout() {
       if (promoSource?.order && /^[a-f0-9]{64}$/.test(promoSource.key || '')) openProduct('triple');
     } else if (['duo','saco'].includes(query.get('regalar'))) openProduct(query.get('regalar'));
     updateCheckout();
-  } catch { checkoutButton.hidden = true; }
+  } catch {
+    checkoutOffer = null;
+    updateCheckout();
+  }
 }
 
 function showPrizeStatus(instant) {
@@ -113,7 +116,8 @@ function showPrizeStatus(instant) {
 
 function updateCheckout() {
   const price = checkoutOffer?.products?.[selectedProduct];
-  const visible = checkoutOffer?.available && (checkoutOffer.products ? Number.isSafeInteger(price) :
+  const isSack = selectedProduct === 'saco';
+  const visible = checkoutOffer?.available && (checkoutOffer.products || isSack ? Number.isSafeInteger(price) :
     !checkoutOffer.product || checkoutOffer.product === selectedProduct);
   checkoutButton.hidden = !visible;
   const hasTerms = visible && /^\/bases\/[a-z0-9-]+\.html$/.test(checkoutOffer.terms || '');
@@ -126,6 +130,10 @@ function updateCheckout() {
       : 'Ingresa un correo o teléfono de contacto.';
   if (hasTerms) get('checkoutTermsLink').href = checkoutOffer.terms;
   if (Number.isSafeInteger(price)) get('previewPrice').textContent = currency.format(price);
+  checkoutButton.firstChild.textContent = isSack && visible
+    ? 'Pagar ' + currency.format(price) + ' con Mercado Pago ' : 'Continuar al pago ';
+  if (isSack) checkoutMessage.textContent = visible ? '' : checkoutOffer === undefined
+    ? 'Consultando disponibilidad…' : 'La compra de los sacos no está disponible en este momento.';
 }
 
 function updateCard() {
@@ -142,6 +150,7 @@ function openProduct(code) {
   if (!product) return;
   trackActivity('selection',code);
   selectedProduct = code;
+  get('customizer-title').textContent = code === 'saco' ? 'Prepara tu saco de regalo' : 'Personaliza tu tarjeta';
   checkoutMessage.textContent = '';
   for (const [index, id] of ['previewName', 'previewPrice', 'previewDesc', 'previewPack'].entries()) get(id).textContent = product[index];
   const extras = get('extraCards');
